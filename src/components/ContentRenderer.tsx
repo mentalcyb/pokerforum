@@ -1,5 +1,5 @@
 'use client'
-import React, { useState } from 'react'
+import React, { useEffect, useState } from 'react'
 import { useApp } from '@/contexts/AppContext'
 
 // ── YouTube ──────────────────────────────────────────────────────────────────
@@ -83,6 +83,7 @@ function parseContent(text: string): Segment[] {
 function ImageSegment({ url }: { url: string }) {
   const { t } = useApp()
   const [failed, setFailed] = useState(false)
+  const [open, setOpen] = useState(false)
   if (failed) {
     return (
       <a href={url} target="_blank" rel="noopener noreferrer"
@@ -93,15 +94,52 @@ function ImageSegment({ url }: { url: string }) {
   }
   return (
     <div className="my-3">
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img
-        src={url}
-        alt="user uploaded image"
-        loading="lazy"
-        className="max-w-full rounded-lg border border-gray-200 dark:border-gray-700"
-        style={{ maxHeight: '480px', objectFit: 'contain' }}
-        onError={() => setFailed(true)}
-      />
+      <button type="button" onClick={() => setOpen(true)} title={t.imageZoomHint}
+        className="group relative block max-w-full cursor-zoom-in">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src={url}
+          alt="user uploaded image"
+          loading="lazy"
+          className="max-w-full rounded-lg border border-gray-200 dark:border-gray-700"
+          style={{ maxHeight: '480px', objectFit: 'contain' }}
+          onError={() => setFailed(true)}
+        />
+        <span className="absolute bottom-2 right-2 px-2 py-1 rounded-md bg-black/60 text-white text-xs opacity-80 group-hover:opacity-100">🔍</span>
+      </button>
+      {open && <Lightbox url={url} onClose={() => setOpen(false)} />}
+    </div>
+  )
+}
+
+// ── Full-screen viewer: tap the photo to see it at full size, tap outside / ✕ / Esc to close ──
+function Lightbox({ url, onClose }: { url: string; onClose: () => void }) {
+  const { t } = useApp()
+  const [zoomed, setZoomed] = useState(false)
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose() }
+    const prev = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    window.addEventListener('keydown', onKey)
+    return () => { document.body.style.overflow = prev; window.removeEventListener('keydown', onKey) }
+  }, [onClose])
+  return (
+    <div className="fixed inset-0 z-[100] bg-black/90" onClick={onClose} role="dialog" aria-modal="true">
+      <div className={`w-full h-full ${zoomed ? 'overflow-auto' : 'flex items-center justify-center p-3'}`}>
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src={url}
+          alt=""
+          onClick={e => { e.stopPropagation(); setZoomed(z => !z) }}
+          className={zoomed ? 'max-w-none cursor-zoom-out' : 'max-w-full max-h-full object-contain cursor-zoom-in rounded-md'}
+        />
+      </div>
+      <div className="fixed top-3 right-3 flex gap-2" onClick={e => e.stopPropagation()}>
+        <a href={url} target="_blank" rel="noopener noreferrer" title={t.imageOpenOriginal}
+          className="w-10 h-10 flex items-center justify-center rounded-full bg-white/15 hover:bg-white/25 text-white text-lg">↗</a>
+        <button type="button" onClick={onClose} aria-label="Close"
+          className="w-10 h-10 flex items-center justify-center rounded-full bg-white/15 hover:bg-white/25 text-white text-xl">✕</button>
+      </div>
     </div>
   )
 }
