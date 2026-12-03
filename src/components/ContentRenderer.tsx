@@ -112,10 +112,9 @@ function ImageSegment({ url }: { url: string }) {
   )
 }
 
-// ── Full-screen viewer: tap the photo to see it at full size, tap outside / ✕ / Esc to close ──
+// ── Full-screen viewer: any tap (photo, background, ✕) or Esc closes it ──
 function Lightbox({ url, onClose }: { url: string; onClose: () => void }) {
   const { t } = useApp()
-  const [zoomed, setZoomed] = useState(false)
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose() }
     const prev = document.body.style.overflow
@@ -125,14 +124,9 @@ function Lightbox({ url, onClose }: { url: string; onClose: () => void }) {
   }, [onClose])
   return (
     <div className="fixed inset-0 z-[100] bg-black/90" onClick={onClose} role="dialog" aria-modal="true">
-      <div className={`w-full h-full ${zoomed ? 'overflow-auto' : 'flex items-center justify-center p-3'}`}>
+      <div className="w-full h-full flex items-center justify-center p-3">
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img
-          src={url}
-          alt=""
-          onClick={e => { e.stopPropagation(); setZoomed(z => !z) }}
-          className={zoomed ? 'max-w-none cursor-zoom-out' : 'max-w-full max-h-full object-contain cursor-zoom-in rounded-md'}
-        />
+        <img src={url} alt="" className="max-w-full max-h-full object-contain cursor-zoom-out rounded-md" />
       </div>
       <div className="fixed top-3 right-3 flex gap-2" onClick={e => e.stopPropagation()}>
         <a href={url} target="_blank" rel="noopener noreferrer" title={t.imageOpenOriginal}
