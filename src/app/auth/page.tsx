@@ -74,7 +74,12 @@ function AuthForm() {
         if (err) { setError(t.registerError); return }
         if (data.user) {
           await supabase.from('profiles').insert({ id: data.user.id, username })
-          fetch('/api/log-session', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ user_id: data.user.id, action: 'register' }) }).catch(() => {})
+          const regToken = data.session?.access_token
+          fetch('/api/log-session', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', ...(regToken ? { Authorization: `Bearer ${regToken}` } : {}) },
+            body: JSON.stringify({ user_id: data.user.id, action: 'register' }),
+          }).catch(() => {})
         }
         setSuccess(t.confirmEmail)
       } else {
@@ -89,7 +94,12 @@ function AuthForm() {
             setError(t.bannedMessage)
             return
           }
-          fetch('/api/log-session', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ user_id: loggedIn.id, action: 'login' }) }).catch(() => {})
+          const { data: { session: s } } = await supabase.auth.getSession()
+          fetch('/api/log-session', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${s?.access_token ?? ''}` },
+            body: JSON.stringify({ action: 'login' }),
+          }).catch(() => {})
         }
         router.push('/')
       }

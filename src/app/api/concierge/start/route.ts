@@ -2,6 +2,8 @@ import { NextRequest, NextResponse } from 'next/server'
 import { randomBytes } from 'crypto'
 import { createAdminClient } from '@/lib/supabase-admin'
 import { CONCIERGE_LANGS, WELCOME } from '@/lib/concierge'
+import { clientIp } from '@/lib/clientIp'
+import { rateLimit } from '@/lib/rateLimit'
 
 export const dynamic = 'force-dynamic'
 
@@ -9,6 +11,10 @@ export const dynamic = 'force-dynamic'
 export async function POST(req: NextRequest) {
   const { lang } = await req.json().catch(() => ({}))
   if (!CONCIERGE_LANGS[lang]) return NextResponse.json({ error: 'lang' }, { status: 400 })
+  // no flood of empty chats: 5 new chats per visitor per hour
+  if (!(await rateLimit(`concierge:${clientIp(req)}`, 5, 3600))) {
+    return NextResponse.json({ error: 'slow down' }, { status: 429 })
+  }
   const admin = createAdminClient()
   const token = randomBytes(24).toString('base64url')
   const { data, error } = await admin.from('concierge_chats').insert({ token, lang }).select('id').single()
