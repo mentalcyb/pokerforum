@@ -1,5 +1,6 @@
 'use client'
 import Link from 'next/link'
+import { HolidayLights, SantaHat } from '@/components/Holiday'
 import { useApp } from '@/contexts/AppContext'
 import { useEffect, useRef, useState } from 'react'
 import { createClient } from '@/lib/supabase'
@@ -93,12 +94,16 @@ export default function Navbar() {
 
   return (
     <nav className="sticky top-0 z-50 bg-white dark:bg-gray-900 border-b border-gray-200 dark:border-gray-800 shadow-sm">
+      <HolidayLights />
       <div className="w-full px-4 lg:px-6 flex items-center justify-between gap-4 h-14">
 
         {/* Logo */}
         <Link href="/" className="flex items-center gap-2 shrink-0" onClick={close}>
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/logo.svg" alt="pokerforum.ge logo" width={48} height={48} className="rounded-full" />
+          <span className="relative shrink-0">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src="/logo.svg" alt="pokerforum.ge logo" width={48} height={48} className="rounded-full" />
+            <SantaHat />
+          </span>
           <span className="font-semibold text-gray-900 dark:text-white">{t.siteName}</span>
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src="https://flagcdn.com/w20/ge.png" width={20} height={14} alt="GE" className="inline-block" />

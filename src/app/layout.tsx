@@ -7,6 +7,7 @@ import Footer from '@/components/Footer'
 import InstallApp from '@/components/InstallApp'
 import OwnerReturnBar from '@/components/OwnerReturnBar'
 import ConciergeWidget from '@/components/ConciergeWidget'
+import { Snowfall } from '@/components/Holiday'
 
 export const metadata: Metadata = {
   // makes relative canonical/OG URLs absolute
@@ -57,6 +58,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           <InstallApp />
           <OwnerReturnBar />
           <ConciergeWidget />
+          <Snowfall />
         </PresenceProvider>
         </AppProvider>
       </body>
