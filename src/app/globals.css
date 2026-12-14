@@ -51,3 +51,15 @@ body {
   .pf-win-amount { animation: none; opacity: 1; transform: translate(-50%, -50%) translateY(-40px); }
   .pf-winner-glow { animation: none; box-shadow: 0 0 12px 3px rgba(52, 211, 153, 0.7); }
 }
+
+/* New Year lights (src/components/Holiday.tsx) */
+.pf-bulb {
+  width: 6px; height: 9px; border-radius: 50% 50% 45% 45%;
+  box-shadow: 0 0 6px 1px currentColor;
+  animation: pf-bulb-blink 1.6s ease-in-out infinite;
+}
+@keyframes pf-bulb-blink {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.35; box-shadow: none; }
+}
+@media (prefers-reduced-motion: reduce) { .pf-bulb { animation: none; } }
