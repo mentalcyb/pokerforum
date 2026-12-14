@@ -134,8 +134,7 @@ export function HolidayBanner() {
       <div className="relative flex items-center gap-4">
         <div className="text-4xl shrink-0" aria-hidden="true">🎄</div>
         <div>
-          <div className="text-lg sm:text-xl font-bold">{t.holidayTitle}</div>
-          <div className="text-sm text-white/85 mt-0.5">{t.holidayText}</div>
+          <div className="text-base sm:text-lg font-semibold">{t.holidayText}</div>
         </div>
       </div>
     </div>
