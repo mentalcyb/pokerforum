@@ -22,22 +22,18 @@ export async function GET(req: NextRequest) {
     // IPs, e-mails and login history: site owner only (OWNER_EMAIL), not every admin
     if (!(await ownerFromRequest(req))) return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
 
-    // Fetch all profiles (including last_ip written directly on login)
     // Missing setup is reported to the admin instead of silently showing an empty table.
     const warnings: string[] = []
-    let { data: profiles, error: profErr } = await admin
+    const { data: profiles } = await admin
       .from('profiles')
-      .select('id, username, is_banned, is_admin, is_moderator, created_at, last_ip')
+      .select('id, username, is_banned, is_admin, is_moderator, created_at')
       .order('created_at', { ascending: false })
-    if (profErr) {
-      // last_ip column not added yet (supabase/add_last_ip_to_profiles.sql) — load without it
-      warnings.push('missing_last_ip')
-      const retry = await admin
-        .from('profiles')
-        .select('id, username, is_banned, is_admin, is_moderator, created_at')
-        .order('created_at', { ascending: false })
-      profiles = retry.data as typeof profiles
-    }
+
+    // Last IPs live in a private table (supabase/security_hardening.sql)
+    const ipById: Record<string, string> = {}
+    const { data: priv, error: privErr } = await admin.from('profile_private').select('id, last_ip')
+    if (privErr) warnings.push('missing_last_ip')
+    for (const r of priv ?? []) if (r.last_ip) ipById[r.id] = r.last_ip
 
     // Fetch recent sessions (last 200)
     const { data: sessions, error: sessErr } = await admin
@@ -79,9 +75,8 @@ export async function GET(req: NextRequest) {
       email: emailMap[p.id] ?? '',
       post_count: countMap[p.id] ?? 0,
       last_login: lastLogin[p.id] ?? null,
-      // Use profiles.last_ip as primary source; fall back to sessions map
       // Never expose IP for admin accounts
-      last_ip: p.is_admin ? null : ((p as any).last_ip ?? lastIp[p.id] ?? null),
+      last_ip: p.is_admin ? null : (ipById[p.id] ?? lastIp[p.id] ?? null),
     }))
 
     return NextResponse.json({ users: enrichedUsers, sessions: sessions ?? [], warnings })

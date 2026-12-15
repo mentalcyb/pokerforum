@@ -1,4 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { clientIp } from '@/lib/clientIp'
+import { rateLimit } from '@/lib/rateLimit'
 
 type Action = { street: string; player: string; action: string; amount?: string }
 
@@ -100,12 +102,17 @@ function formatActions(actions: Action[], street: string) {
 
 export async function POST(req: NextRequest) {
   try {
-    console.log('[analyze-hand] OPENROUTER_API_KEY present:', !!process.env.OPENROUTER_API_KEY)
-    console.log('[analyze-hand] OPENROUTER_API_KEY length:', process.env.OPENROUTER_API_KEY?.length ?? 0)
-
     const { handHistory, lang } = await req.json()
-    if (!handHistory?.trim()) {
+    if (typeof handHistory !== 'string' || !handHistory.trim()) {
       return NextResponse.json({ error: 'No hand history provided' }, { status: 400 })
+    }
+    // a real hand history is a few KB; anything far bigger is abuse
+    if (handHistory.length > 12000) {
+      return NextResponse.json({ error: 'Hand history is too long' }, { status: 413 })
+    }
+    // shared AI quota: 10 analyses per visitor per hour
+    if (!(await rateLimit(`analyze:${clientIp(req)}`, 10, 3600))) {
+      return NextResponse.json({ error: lang === 'ka' ? 'ძალიან ბევრი მოთხოვნაა — სცადე ერთ საათში' : 'Too many requests — try again in an hour' }, { status: 429 })
     }
 
     if (!process.env.OPENROUTER_API_KEY) {
@@ -159,8 +166,6 @@ Respond with ONLY valid JSON (no markdown, no code blocks) matching this exact s
 
 Status must be "ok", "warning", or "error". Include only streets that appear in the hand. Set missing streets to null.`
 
-    console.log('[analyze-hand] lang:', lang)
-    console.log('[analyze-hand] Authorization header will be: Bearer <key present:', !!process.env.OPENROUTER_API_KEY, '>')
     const res = await fetch('https://openrouter.ai/api/v1/chat/completions', {
       method: 'POST',
       headers: {
@@ -176,11 +181,10 @@ Status must be "ok", "warning", or "error". Include only streets that appear in 
       }),
     })
     const resText = await res.text()
-    console.log('[analyze-hand] OpenRouter status:', res.status)
-    console.log('[analyze-hand] OpenRouter body:', resText)
-
     if (!res.ok) {
-      return NextResponse.json({ error: `OpenRouter ${res.status}: ${resText}` }, { status: 502 })
+      // details stay in the server log; the visitor gets a plain message
+      console.error('[analyze-hand] OpenRouter', res.status, resText.slice(0, 500))
+      return NextResponse.json({ error: 'AI service is unavailable right now' }, { status: 502 })
     }
     const json = JSON.parse(resText)
     const text: string = json.choices?.[0]?.message?.content ?? ''
@@ -195,7 +199,6 @@ Status must be "ok", "warning", or "error". Include only streets that appear in 
     return NextResponse.json({ analysis, parsed: p })
   } catch (err) {
     console.error('[analyze-hand]', err)
-    const message = err instanceof Error ? err.message : 'Unknown error'
-    return NextResponse.json({ error: message }, { status: 500 })
+    return NextResponse.json({ error: 'Analysis failed' }, { status: 500 })
   }
 }

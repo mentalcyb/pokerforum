@@ -62,7 +62,12 @@ function NewPostForm() {
     }).select().single()
     if (!error && data) {
       // categories.post_count is kept by the database (supabase/counts.sql)
-      fetch('/api/log-session', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ user_id: user.id, action: 'post' }) }).catch(() => {})
+      supabase.auth.getSession().then(({ data: { session: s } }) =>
+        fetch('/api/log-session', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${s?.access_token ?? ''}` },
+          body: JSON.stringify({ action: 'post' }),
+        })).catch(() => {})
       router.push(`/post/${data.id}`)
     }
     setLoading(false)
