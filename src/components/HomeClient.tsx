@@ -253,12 +253,13 @@ export default function HomePage() {
                 <Link href="/new-post" className="text-brand-600 text-sm mt-1 block">{t.beFirst}</Link>
               </div>
             ) : posts.map(post => (
-              <Link key={post.id} href={`/post/${post.id}`} className="flex items-start gap-3 px-5 py-4 border-b border-gray-50 dark:border-gray-800 hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors last:border-0">
+              // stretched link: whole row opens the topic, author link sits above it (no <a> inside <a>)
+              <div key={post.id} className="relative flex items-start gap-3 px-5 py-4 border-b border-gray-50 dark:border-gray-800 hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors last:border-0">
                 <div className="flex-1 min-w-0">
                   <div className="text-xs text-brand-600 font-medium mb-1">{catName(post.categories, lang)}</div>
-                  <div className="font-medium text-gray-900 dark:text-white text-sm leading-snug">{post.title}</div>
+                  <Link href={`/post/${post.id}`} className="block font-medium text-gray-900 dark:text-white text-sm leading-snug after:absolute after:inset-0">{post.title}</Link>
                   <div className="text-xs text-gray-400 mt-1">
-                    <Link href={`/user/${encodeURIComponent(post.profiles?.username ?? '')}`} className="hover:text-brand-600 transition-colors">{post.profiles?.username}</Link>
+                    <Link href={`/user/${encodeURIComponent(post.profiles?.username ?? '')}`} className="relative z-10 hover:text-brand-600 transition-colors">{post.profiles?.username}</Link>
                     {' · '}{timeAgo(post.last_activity_at ?? post.created_at)}
                   </div>
                 </div>
@@ -266,7 +267,7 @@ export default function HomePage() {
                   <div>{post.reply_count} {t.replies}</div>
                   <div>{post.view_count} {t.views}</div>
                 </div>
-              </Link>
+              </div>
             ))}
           </div>
         </div>
