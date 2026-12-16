@@ -140,7 +140,7 @@ export default function UserProfilePage() {
             </div>
             {profile.signature && (
               <div className="mt-3 pt-3 border-t border-gray-100 dark:border-gray-800 text-sm text-gray-500 dark:text-gray-400 italic">
-                "{profile.signature}"
+                &ldquo;{profile.signature}&rdquo;
               </div>
             )}
           </div>

@@ -1,5 +1,6 @@
 'use client'
 import { useEffect, useRef, useState } from 'react'
+import { timeAgo as timeAgoText } from '@/lib/timeAgo'
 import { HolidayBanner } from '@/components/Holiday'
 import Link from 'next/link'
 import { createClient } from '@/lib/supabase'
@@ -152,14 +153,7 @@ export default function HomePage() {
     }
   }
 
-  function timeAgo(dateStr: string) {
-    const diff = Date.now() - new Date(dateStr).getTime()
-    const mins = Math.floor(diff / 60000)
-    if (mins < 60) return `${mins} ${t.min} ${t.ago}`
-    const hrs = Math.floor(mins / 60)
-    if (hrs < 24) return `${hrs} ${t.hr} ${t.ago}`
-    return `${Math.floor(hrs / 24)} ${t.day} ${t.ago}`
-  }
+  const timeAgo = (dateStr: string) => timeAgoText(dateStr, t)
 
   // Members come from recent activity (last 5 min); guests are visitors without an account on the site right now.
   const guestsOnline = presence.ready ? presence.guests : 0

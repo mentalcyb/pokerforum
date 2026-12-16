@@ -1,5 +1,6 @@
 'use client'
 import { useEffect, useState } from 'react'
+import { timeAgo as timeAgoText } from '@/lib/timeAgo'
 import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase'
 import { useApp } from '@/contexts/AppContext'
@@ -148,14 +149,7 @@ export default function InboxPage() {
     setReplySending(false)
   }
 
-  function timeAgo(dateStr: string) {
-    const diff = Date.now() - new Date(dateStr).getTime()
-    const mins = Math.floor(diff / 60000)
-    if (mins < 60) return `${mins} ${t.min} ${t.ago}`
-    const hrs = Math.floor(mins / 60)
-    if (hrs < 24) return `${hrs} ${t.hr} ${t.ago}`
-    return `${Math.floor(hrs / 24)} ${t.day} ${t.ago}`
-  }
+  const timeAgo = (dateStr: string) => timeAgoText(dateStr, t)
 
   if (loading) return <div className="flex items-center justify-center min-h-screen text-gray-400">{t.loading}</div>
 

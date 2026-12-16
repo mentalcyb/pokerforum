@@ -1,5 +1,6 @@
 'use client'
 import { useState, useEffect, useRef } from 'react'
+import { timeAgo as timeAgoText } from '@/lib/timeAgo'
 import { useParams, useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase'
 import { useApp } from '@/contexts/AppContext'
@@ -137,7 +138,9 @@ export default function PostPage() {
       setHasMoreReplies(latest.length === REPLY_PAGE_SIZE)
 
       if (current) {
-        await supabase.from('posts').update({ view_count: current.view_count + 1 }).eq('id', params.id)
+        // posts can only be edited by their author, so views go through a database function
+        // (supabase/foundation.sql) that adds exactly one view and touches nothing else
+        supabase.rpc('increment_post_views', { pid: Number(params.id) }).then(() => {})
       }
     } catch (e) {
       console.error('[PostPage] failed to load post:', e)
@@ -287,14 +290,7 @@ export default function PostPage() {
     setEditContent(prev => prev + (prev && !prev.endsWith('\n') ? '\n' : '') + url + '\n')
   }
 
-  function timeAgo(dateStr: string) {
-    const diff = Date.now() - new Date(dateStr).getTime()
-    const mins = Math.floor(diff / 60000)
-    if (mins < 60) return `${mins} ${t.min} ${t.ago}`
-    const hrs = Math.floor(mins / 60)
-    if (hrs < 24) return `${hrs} ${t.hr} ${t.ago}`
-    return `${Math.floor(hrs / 24)} ${t.day} ${t.ago}`
-  }
+  const timeAgo = (dateStr: string) => timeAgoText(dateStr, t)
 
   if (pageLoading) return <div className="flex items-center justify-center min-h-screen text-gray-400">{t.loading}</div>
   if (pageError) return (
