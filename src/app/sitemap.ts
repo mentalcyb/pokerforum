@@ -1,7 +1,8 @@
 import { MetadataRoute } from 'next'
 import { createAdminClient } from '@/lib/supabase-admin'
+import { getSitemapCategories, getSitemapPosts } from '@/lib/forumData'
 
-// refresh the list of news pages hourly
+// refresh the list of news and forum pages hourly
 export const revalidate = 3600
 
 async function newsEntries(base: string): Promise<MetadataRoute.Sitemap> {
@@ -91,13 +92,13 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       changeFrequency: 'monthly',
       priority: 0.5,
     },
-    // Category pages
-    { url: `${base}/category/1`, lastModified: now, changeFrequency: 'daily', priority: 0.8 },
-    { url: `${base}/category/2`, lastModified: now, changeFrequency: 'daily', priority: 0.8 },
-    { url: `${base}/category/3`, lastModified: now, changeFrequency: 'daily', priority: 0.8 },
-    { url: `${base}/category/4`, lastModified: now, changeFrequency: 'daily', priority: 0.8 },
-    { url: `${base}/category/5`, lastModified: now, changeFrequency: 'daily', priority: 0.8 },
-    { url: `${base}/category/6`, lastModified: now, changeFrequency: 'daily', priority: 0.8 },
+    // forum: every category and topic (newest activity first)
+    ...(await getSitemapCategories()).map(c => ({
+      url: `${base}/category/${c.id}`, lastModified: now, changeFrequency: 'daily' as const, priority: 0.8,
+    })),
+    ...(await getSitemapPosts()).map(p => ({
+      url: `${base}/post/${p.id}`, lastModified: new Date(p.at), changeFrequency: 'weekly' as const, priority: 0.7,
+    })),
     ...(await newsEntries(base)),
   ]
 }
