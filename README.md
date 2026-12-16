@@ -44,7 +44,7 @@ public/           icons, PWA manifest, service worker
 
 ## Getting started
 
-Requires Node 20 (`.nvmrc`).
+Requires Node 22 (`.nvmrc`).
 
 ```bash
 npm ci
