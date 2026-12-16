@@ -35,6 +35,8 @@ export default function AdminConcierge() {
   }
   async function loadMsgs(c: Chat) { setMsgs((await api('GET', `?chat=${c.id}`)).messages ?? []) }
 
+  // poll the chat list every 10 s while the panel is open
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(() => { loadChats(); const id = setInterval(loadChats, 10000); return () => clearInterval(id) }, [])
   useEffect(() => {
     if (!sel) return

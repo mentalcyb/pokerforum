@@ -22,6 +22,7 @@ export default function Navbar() {
   const [chatUnread, setChatUnread] = useState(0)
   const menuRef = useRef<HTMLDivElement>(null)
   const toggleRef = useRef<HTMLButtonElement>(null)
+  const chatPoll = useRef<ReturnType<typeof setInterval> | null>(null)
   const supabase = createClient()
 
   async function loadProfile(uid: string) {
@@ -35,7 +36,9 @@ export default function Navbar() {
             const r = await fetch('/api/admin/concierge?count=1', { headers: { Authorization: `Bearer ${session?.access_token ?? ''}` } }).catch(() => null)
             if (r?.ok) setChatUnread((await r.json()).unread ?? 0)
           }
-          check(); setInterval(check, 30000)
+          check()
+          if (chatPoll.current) clearInterval(chatPoll.current)
+          chatPoll.current = setInterval(check, 30000)
         }
         setIsAdmin(p.is_admin || false)
         setIsMod(p.is_moderator || false)
@@ -78,6 +81,7 @@ export default function Navbar() {
 
     return () => {
       subscription.unsubscribe()
+      if (chatPoll.current) clearInterval(chatPoll.current)
       window.removeEventListener('avatar-updated', onAvatarUpdated)
       document.removeEventListener('mousedown', handleOutsideClick)
     }
