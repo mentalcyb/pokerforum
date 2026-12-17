@@ -89,7 +89,10 @@ export default function NewsList({ items }: { items: NewsItem[] }) {
       )}
 
       {list.length > 0 && (() => {
-        const [lead, ...rest] = list
+        // lead story: the newest one with a photo among the latest few (else simply the newest)
+        const leadIndex = Math.max(0, list.slice(0, 5).findIndex(i => i.image_url))
+        const lead = list[leadIndex]
+        const rest = list.filter((_, i) => i !== leadIndex)
         const title = (it: NewsItem) => lang === 'ka' ? it.title_ka : it.title_en
         const summary = (it: NewsItem) => lang === 'ka' ? it.summary_ka : it.summary_en
         const date = (it: NewsItem) => (
