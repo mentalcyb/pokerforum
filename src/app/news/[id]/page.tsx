@@ -36,6 +36,7 @@ export async function generateMetadata({ params }: { params: { id: string } }): 
       type: 'article',
       locale: 'ka_GE',
       publishedTime: item.published_at,
+      ...(item.image_url ? { images: [{ url: item.image_url }] } : {}),
     },
   }
 }
@@ -60,6 +61,7 @@ export default async function NewsArticlePage({ params }: { params: { id: string
     mainEntityOfPage: `https://pokerforum.ge/news/${item.id}`,
     publisher: { '@type': 'Organization', name: 'pokerforum.ge', url: 'https://pokerforum.ge' },
     isBasedOn: item.source_url,
+    ...(item.image_url ? { image: [item.image_url] } : {}),
   }
 
   return (

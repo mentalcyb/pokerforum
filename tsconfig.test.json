@@ -21,6 +21,7 @@
     "src/lib/__tests__/**/*.ts",
     "src/data/rankings.ts",
     "src/data/tournaments.ts",
-    "src/data/__tests__/**/*.ts"
+    "src/data/__tests__/**/*.ts",
+    "src/lib/newsImages.ts"
   ]
 }

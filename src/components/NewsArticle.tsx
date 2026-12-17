@@ -4,6 +4,7 @@ import { MessageCircle } from 'lucide-react'
 import { useApp } from '@/contexts/AppContext'
 import type { NewsItem } from '@/lib/news'
 import { discussHref } from '@/components/NewsList'
+import NewsImage from '@/components/NewsImage'
 
 /** One news story on its own page. The full article is in Georgian; English shows the summary. */
 export default function NewsArticle({ item, body }: { item: NewsItem; body: string | null }) {
@@ -25,6 +26,16 @@ export default function NewsArticle({ item, body }: { item: NewsItem; body: stri
       <h1 className="mt-2 text-2xl sm:text-3xl font-bold leading-tight text-gray-900 dark:text-white">
         {lang === 'ka' ? item.title_ka : item.title_en}
       </h1>
+
+      {item.image_url && (
+        <figure className="mt-5">
+          <NewsImage src={item.image_url} title={item.title_en} source={item.source} priority credit={false}
+            className="aspect-[16/9] rounded-card" />
+          <figcaption className="mt-1.5 text-xs text-gray-500 dark:text-gray-400">
+            {t.newsPhoto}: <a href={item.source_url} target="_blank" rel="noopener noreferrer nofollow" className="underline hover:text-brand-600">{item.source}</a>
+          </figcaption>
+        </figure>
+      )}
 
       <div className="mt-6 space-y-4 text-[15px] sm:text-base leading-relaxed text-gray-700 dark:text-gray-300">
         {paragraphs.map((p, i) => <p key={i}>{p}</p>)}
