@@ -111,7 +111,7 @@ export default function Navbar() {
           </span>
           <span className="font-semibold text-gray-900 dark:text-white">{t.siteName}</span>
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="https://flagcdn.com/w20/ge.png" width={20} height={14} alt="GE" className="inline-block" />
+          <img src="/flags/ge.svg" width={20} height={14} alt="GE" className="inline-block" />
         </Link>
 
         {/* Desktop nav */}

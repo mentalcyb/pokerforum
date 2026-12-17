@@ -340,7 +340,7 @@ export default function HomePage() {
               <div key={p.rank} className="flex items-center gap-2 px-4 py-2.5 border-b border-gray-50 dark:border-gray-800 last:border-0 text-sm">
                 <span className={`w-6 h-6 shrink-0 rounded-md flex items-center justify-center text-xs font-bold tabular ${p.rank <= 3 ? 'bg-brand-50 text-brand-700 dark:bg-brand-900/40 dark:text-brand-400' : 'text-gray-500 dark:text-gray-400'}`}>{p.rank}</span>
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src="https://flagcdn.com/w20/ge.png" width={18} height={12} alt="GE" className="inline-block rounded-[2px] shrink-0" />
+                <img src="/flags/ge.svg" width={18} height={12} alt="GE" className="inline-block rounded-[2px] shrink-0" />
                 <span className="flex-1 truncate text-gray-800 dark:text-gray-200">{p.name}</span>
                 <span className="text-xs font-semibold tabular text-brand-600 dark:text-brand-400">{formatUsd(p.earnings)}</span>
               </div>
