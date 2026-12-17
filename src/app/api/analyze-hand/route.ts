@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { clientIp } from '@/lib/clientIp'
 import { rateLimit } from '@/lib/rateLimit'
+import { chatCompletion, modelList } from '@/lib/ai'
 
 type Action = { street: string; player: string; action: string; amount?: string }
 
@@ -100,6 +101,9 @@ function formatActions(actions: Action[], street: string) {
     .join('\n')
 }
 
+// the AI answer can take a while on long hands
+export const maxDuration = 60
+
 export async function POST(req: NextRequest) {
   try {
     const { handHistory, lang } = await req.json()
@@ -166,28 +170,22 @@ Respond with ONLY valid JSON (no markdown, no code blocks) matching this exact s
 
 Status must be "ok", "warning", or "error". Include only streets that appear in the hand. Set missing streets to null.`
 
-    const res = await fetch('https://openrouter.ai/api/v1/chat/completions', {
-      method: 'POST',
-      headers: {
-        'Authorization': `Bearer ${process.env.OPENROUTER_API_KEY}`,
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({
-        model: 'google/gemma-2-9b-it:free',
+    let text: string
+    try {
+      text = await chatCompletion({
+        title: 'pokerforum.ge hand analyzer',
+        models: modelList(process.env.ANALYZER_MODEL),
+        timeoutMs: 50000,
         messages: [
-          ...(langInstruction ? [{ role: 'system', content: langInstruction }] : []),
-          { role: 'user', content: prompt },
+          ...(langInstruction ? [{ role: 'system' as const, content: langInstruction }] : []),
+          { role: 'user' as const, content: prompt },
         ],
-      }),
-    })
-    const resText = await res.text()
-    if (!res.ok) {
+      })
+    } catch (e) {
       // details stay in the server log; the visitor gets a plain message
-      console.error('[analyze-hand] OpenRouter', res.status, resText.slice(0, 500))
+      console.error('[analyze-hand]', e instanceof Error ? e.message : e)
       return NextResponse.json({ error: 'AI service is unavailable right now' }, { status: 502 })
     }
-    const json = JSON.parse(resText)
-    const text: string = json.choices?.[0]?.message?.content ?? ''
 
     // Extract JSON even if wrapped in markdown code fences
     const jsonMatch = text.match(/\{[\s\S]*\}/)

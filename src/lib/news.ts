@@ -3,6 +3,7 @@
 // Server-only (uses the service-role key and the OpenRouter key).
 import { createAdminClient } from '@/lib/supabase-admin'
 import { pageImage, rssImage } from '@/lib/newsImages'
+import { chatCompletion, modelList } from '@/lib/ai'
 
 export type NewsItem = {
   id: number
@@ -28,8 +29,7 @@ export const NEWS_SOURCES = [
 
 const MAX_NEW_PER_RUN = 8
 const MAX_AGE_HOURS = 72
-// Good Georgian at low cost; override with the NEWS_MODEL env variable if needed.
-const DEFAULT_MODEL = 'google/gemini-2.5-flash'
+// Models: src/lib/ai.ts (override the first choice with the NEWS_MODEL env variable).
 
 type FeedItem = { source: string; title: string; link: string; description: string; published: Date; image: string | null }
 
@@ -105,32 +105,14 @@ Georgian style rules:
 
 Reply with ONLY a JSON array, one object per story, each with the keys: i, relevant, duplicate_of, title_ka, summary_ka, summary_en.`
 
-/** One chat completion on OpenRouter; returns the reply text. */
-async function chat(system: string, user: string, timeoutMs: number): Promise<string> {
-  // trim: a key pasted with stray spaces/newlines would otherwise be rejected
-  const key = process.env.OPENROUTER_API_KEY?.trim()
-  if (!key) throw new Error('OPENROUTER_API_KEY is not set')
-  const res = await fetch('https://openrouter.ai/api/v1/chat/completions', {
-    method: 'POST',
-    headers: {
-      Authorization: `Bearer ${key}`,
-      'Content-Type': 'application/json',
-      'HTTP-Referer': 'https://pokerforum.ge',
-      'X-Title': 'pokerforum.ge news',
-    },
-    body: JSON.stringify({
-      model: process.env.NEWS_MODEL || DEFAULT_MODEL,
-      temperature: 0.3,
-      messages: [
-        { role: 'system', content: system },
-        { role: 'user', content: user },
-      ],
-    }),
-    signal: AbortSignal.timeout(timeoutMs),
+/** One chat completion; returns the reply text (falls back to the next model if one is retired). */
+function chat(system: string, user: string, timeoutMs: number): Promise<string> {
+  return chatCompletion({
+    title: 'pokerforum.ge news',
+    models: modelList(process.env.NEWS_MODEL),
+    timeoutMs,
+    messages: [{ role: 'system', content: system }, { role: 'user', content: user }],
   })
-  const text = await res.text()
-  if (!res.ok) throw new Error(`OpenRouter ${res.status}: ${text.slice(0, 300)}`)
-  return JSON.parse(text).choices?.[0]?.message?.content ?? ''
 }
 
 async function summarize(items: FeedItem[]): Promise<Summary[]> {

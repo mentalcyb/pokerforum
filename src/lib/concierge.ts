@@ -1,4 +1,5 @@
 import { createAdminClient } from '@/lib/supabase-admin'
+import { chatCompletion, modelList, type ChatMessage } from '@/lib/ai'
 
 /** Languages a visitor can pick. Names are shown in their own language. */
 export const CONCIERGE_LANGS: Record<string, string> = {
@@ -8,23 +9,15 @@ export const CONCIERGE_LANGS: Record<string, string> = {
 
 export type ConciergeMessage = { id: number; sender: 'guest' | 'bot' | 'team'; text: string; text_ka: string | null; created_at: string }
 
-async function ai(messages: { role: string; content: string }[], json: boolean, timeoutMs = 25000): Promise<string> {
-  const key = process.env.OPENROUTER_API_KEY?.trim()
-  if (!key) throw new Error('OPENROUTER_API_KEY is not set')
-  const res = await fetch('https://openrouter.ai/api/v1/chat/completions', {
-    method: 'POST',
-    headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json', 'HTTP-Referer': 'https://pokerforum.ge', 'X-Title': 'pokerforum.ge concierge' },
-    body: JSON.stringify({
-      model: process.env.CONCIERGE_MODEL || process.env.NEWS_MODEL || 'google/gemini-2.5-flash',
-      temperature: 0.4,
-      ...(json ? { response_format: { type: 'json_object' } } : {}),
-      messages,
-    }),
-    signal: AbortSignal.timeout(timeoutMs),
+function ai(messages: { role: string; content: string }[], json: boolean, timeoutMs = 25000): Promise<string> {
+  return chatCompletion({
+    title: 'pokerforum.ge concierge',
+    models: modelList(process.env.CONCIERGE_MODEL || process.env.NEWS_MODEL),
+    temperature: 0.4,
+    json,
+    timeoutMs,
+    messages: messages as ChatMessage[],
   })
-  const text = await res.text()
-  if (!res.ok) throw new Error(`OpenRouter ${res.status}: ${text.slice(0, 200)}`)
-  return JSON.parse(text).choices?.[0]?.message?.content ?? ''
 }
 
 function parseJson(s: string): Record<string, unknown> {
