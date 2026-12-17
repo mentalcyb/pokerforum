@@ -161,7 +161,7 @@ export default function InstallApp() {
             <div className="mt-3 text-sm text-gray-700 dark:text-gray-300">
               <p>{t.installIosOpenSafari}</p>
               <button onClick={copyLink} className="mt-2 w-full py-2 rounded-xl bg-brand-600 text-white text-sm font-semibold">
-                {copied ? `✓ ${t.installCopied}` : `📋 ${t.installCopyLink}`}
+                {copied ? `✓ ${t.installCopied}` : t.installCopyLink}
               </button>
             </div>
           ) : (

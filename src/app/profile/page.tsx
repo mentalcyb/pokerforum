@@ -127,11 +127,11 @@ export default function ProfilePage() {
         {/* Stats row */}
         <div className="grid grid-cols-2 gap-3 mb-6">
           <div className="bg-gray-50 dark:bg-gray-800 rounded-xl px-4 py-3">
-            <div className="text-xs text-gray-400 mb-0.5">📅 {t.joinDate}</div>
+            <div className="text-xs text-gray-400 mb-0.5">{t.joinDate}</div>
             <div className="text-sm font-medium text-gray-900 dark:text-white">{joinDate ? formatDate(joinDate, t) : '—'}</div>
           </div>
           <div className="bg-gray-50 dark:bg-gray-800 rounded-xl px-4 py-3">
-            <div className="text-xs text-gray-400 mb-0.5">📝 {t.postCountLabel}</div>
+            <div className="text-xs text-gray-400 mb-0.5">{t.postCountLabel}</div>
             <div className="text-sm font-medium text-gray-900 dark:text-white">{postCount}</div>
           </div>
         </div>

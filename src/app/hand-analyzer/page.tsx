@@ -1,5 +1,6 @@
 'use client'
 import { useState, useEffect } from 'react'
+import { MessageCircle, Sparkles, Target } from 'lucide-react'
 import { useApp } from '@/contexts/AppContext'
 
 const SAMPLE_PS = `PokerStars Hand #243000000001: Hold'em No Limit ($0.25/$0.50 USD) - 2024/05/01 20:00:00 ET
@@ -106,7 +107,7 @@ export default function HandAnalyzerPage() {
       {/* Header */}
       <div className="mb-6">
         <div className="flex items-center gap-3 mb-2">
-          <div className="w-10 h-10 bg-brand-600 rounded-xl flex items-center justify-center text-white text-xl">🤖</div>
+          <div className="w-10 h-10 bg-brand-600 rounded-xl flex items-center justify-center text-white"><Sparkles className="w-5 h-5" strokeWidth={1.75} aria-hidden="true" /></div>
           <div>
             <h1 className="text-xl font-bold text-gray-900 dark:text-white">{t.haTitle}</h1>
             <p className="text-sm text-gray-500 dark:text-gray-400">{t.haFormats}</p>
@@ -217,7 +218,7 @@ export default function HandAnalyzerPage() {
           {analysis.keyMistake && (
             <div className="bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-2xl p-5">
               <div className="flex items-start gap-3">
-                <span className="text-xl flex-shrink-0">🎯</span>
+                <Target className="w-5 h-5 flex-shrink-0 text-brand-600 dark:text-brand-400" strokeWidth={1.75} aria-hidden="true" />
                 <div>
                   <h3 className="font-semibold text-red-800 dark:text-red-300 mb-1">{t.haKeySpot}</h3>
                   <p className="text-sm text-red-700 dark:text-red-400 leading-relaxed">{analysis.keyMistake}</p>
@@ -229,7 +230,7 @@ export default function HandAnalyzerPage() {
           {/* Discussion starter */}
           <div className="bg-brand-50 dark:bg-brand-900/20 border border-brand-200 dark:border-brand-800 rounded-2xl p-5">
             <div className="flex items-start gap-3">
-              <span className="text-xl flex-shrink-0">💬</span>
+              <MessageCircle className="w-5 h-5 flex-shrink-0 text-brand-600 dark:text-brand-400" strokeWidth={1.75} aria-hidden="true" />
               <div>
                 <h3 className="font-semibold text-brand-800 dark:text-brand-300 mb-1">{t.haDiscussion}</h3>
                 <p className="text-sm text-brand-700 dark:text-brand-400 leading-relaxed">{analysis.discussion}</p>

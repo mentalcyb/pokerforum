@@ -1,5 +1,6 @@
 'use client'
 import { useEffect, useState } from 'react'
+import { Coins, Spade, Trophy } from 'lucide-react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useApp } from '@/contexts/AppContext'
@@ -73,11 +74,11 @@ export default function HomeGamesLobby() {
   return (
     <div className="max-w-3xl mx-auto px-4 py-8">
       <div className="flex items-center gap-3 mb-2">
-        <div className="w-10 h-10 bg-brand-600 rounded-xl flex items-center justify-center text-white text-xl">🃏</div>
+        <div className="w-10 h-10 bg-brand-600 rounded-xl flex items-center justify-center text-white"><Spade className="w-5 h-5" strokeWidth={1.75} aria-hidden="true" /></div>
         <h1 className="text-xl font-bold text-gray-900 dark:text-white">{t.hgTitle}</h1>
       </div>
       <p className="text-sm text-gray-600 dark:text-gray-400 mb-1">{t.hgSubtitle}</p>
-      <p className="text-xs text-amber-700 dark:text-amber-400 mb-6">🪙 {t.hgPlayChips}</p>
+      <p className="text-xs text-amber-700 dark:text-amber-400 mb-6">{t.hgPlayChips}</p>
 
       {loggedIn === false && (
         <div className="bg-white dark:bg-gray-900 rounded-2xl border border-gray-200 dark:border-gray-800 p-6 text-center">
@@ -95,12 +96,12 @@ export default function HomeGamesLobby() {
             <h2 className="font-semibold text-gray-900 dark:text-white">{t.hgCreateTitle}</h2>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
               {([
-                ['cash', '💵', t.hgModeCash, t.hgModeCashHint],
-                ['tournament', '🏆', t.hgModeTournament, t.hgModeTournamentHint],
+                ['cash', null, t.hgModeCash, t.hgModeCashHint],
+                ['tournament', null, t.hgModeTournament, t.hgModeTournamentHint],
               ] as const).map(([m, icon, title, hint]) => (
                 <button type="button" key={m} onClick={() => setMode(m)}
                   className={`text-left p-3 rounded-xl border-2 transition-colors ${mode === m ? 'border-brand-600 bg-brand-50 dark:bg-brand-900/20' : 'border-gray-200 dark:border-gray-700 hover:border-brand-300'}`}>
-                  <div className="text-sm font-semibold text-gray-900 dark:text-white">{icon} {title}</div>
+                  <div className="text-sm font-semibold text-gray-900 dark:text-white flex items-center gap-1.5">{m === 'cash' ? <Coins className="w-4 h-4 text-brand-600 dark:text-brand-400" strokeWidth={1.75} aria-hidden="true" /> : <Trophy className="w-4 h-4 text-brand-600 dark:text-brand-400" strokeWidth={1.75} aria-hidden="true" />}{title}</div>
                   <div className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">{hint}</div>
                 </button>
               ))}

@@ -1,5 +1,6 @@
 'use client'
 import Link from 'next/link'
+import { MessageCircle } from 'lucide-react'
 import { useApp } from '@/contexts/AppContext'
 import type { NewsItem } from '@/lib/news'
 import { discussHref } from '@/components/NewsList'
@@ -17,7 +18,7 @@ export default function NewsArticle({ item, body }: { item: NewsItem; body: stri
     <article>
       <Link href="/news" className="text-sm text-gray-500 hover:text-brand-600">{t.newsBack}</Link>
       <div className="mt-3 flex items-center gap-2 text-xs text-gray-400">
-        <span className="font-semibold text-brand-600">📰 {t.newsTitle}</span>
+        <span className="font-semibold text-brand-600">{t.newsTitle}</span>
         <span>·</span>
         <time dateTime={item.published_at}>{date}</time>
       </div>
@@ -33,7 +34,7 @@ export default function NewsArticle({ item, body }: { item: NewsItem; body: stri
       <div className="mt-8 flex flex-wrap items-center gap-3">
         <Link href={discussHref(item, lang)}
           className="px-4 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-sm font-semibold">
-          💬 {t.newsDiscuss}
+          <MessageCircle className="inline w-4 h-4 -mt-0.5 mr-1" strokeWidth={1.75} aria-hidden="true" />{t.newsDiscuss}
         </Link>
         <Link href="/news" className="px-4 py-2 rounded-xl border border-gray-200 dark:border-gray-700 text-sm text-gray-700 dark:text-gray-300">
           {t.newsMore}

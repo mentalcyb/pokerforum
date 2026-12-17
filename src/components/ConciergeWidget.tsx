@@ -1,5 +1,6 @@
 'use client'
 import { useEffect, useRef, useState } from 'react'
+import { Coins, Globe, Map as MapIcon, MessageCircle, Plane } from 'lucide-react'
 import { usePathname } from 'next/navigation'
 
 /** Visitor concierge chat: poker trips to Tbilisi / Batumi. Bot first, the team can join any time. */
@@ -109,23 +110,23 @@ export default function ConciergeWidget() {
       {!open && (
         <button onClick={() => setOpen(true)}
           className="fixed right-4 bottom-4 z-40 flex items-center gap-2 pl-3 pr-4 py-3 rounded-full bg-brand-600 hover:bg-brand-700 text-white shadow-xl text-sm font-semibold">
-          <span className="text-lg">✈️</span><span className="hidden sm:inline">{UI.en.title}</span>
+          <Plane className="w-5 h-5" strokeWidth={1.75} aria-hidden="true" /><span className="hidden sm:inline">{UI.en.title}</span>
         </button>
       )}
       {open && (
         <div className="fixed z-50 inset-x-2 bottom-2 sm:inset-x-auto sm:right-4 sm:bottom-4 sm:w-[380px] h-[min(600px,calc(100dvh-16px))] flex flex-col rounded-2xl overflow-hidden border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 shadow-2xl">
           <div className="px-4 py-3 bg-brand-600 text-white">
             <div className="flex items-center gap-2">
-              <span className="text-lg">✈️</span>
+              <Plane className="w-5 h-5" strokeWidth={1.75} aria-hidden="true" />
               <div className="flex-1 font-semibold">{ui.title}</div>
               {session && (
                 <button onClick={() => { try { localStorage.removeItem(STORE) } catch {}; setSession(null); setMsgs([]); lastId.current = 0 }}
-                  className="text-xs px-2 py-1 rounded-lg bg-white/15 hover:bg-white/25" title="Language">🌐</button>
+                  className="text-xs px-2 py-1 rounded-lg bg-white/15 hover:bg-white/25" title="Language" aria-label="Language"><Globe className="w-4 h-4" strokeWidth={1.75} aria-hidden="true" /></button>
               )}
               <button onClick={() => setOpen(false)} className="w-7 h-7 rounded-full hover:bg-white/20" aria-label="close">✕</button>
             </div>
             <ul className="mt-2 space-y-0.5 text-xs text-white/90" dir={rtl ? 'rtl' : 'ltr'}>
-              {ui.promises.map((p, i) => <li key={i}>{['🗣️', '🗺️', '💰'][i]} {p}</li>)}
+              {ui.promises.map((p, i) => { const Icon = [MessageCircle, MapIcon, Coins][i] ?? MessageCircle; return <li key={i} className="flex items-start gap-2"><Icon className="w-4 h-4 mt-0.5 shrink-0" strokeWidth={1.75} aria-hidden="true" />{p}</li> })}
             </ul>
           </div>
 
@@ -148,7 +149,7 @@ export default function ConciergeWidget() {
                 {msgs.map(m => (
                   <div key={m.id} className={`flex ${m.sender === 'guest' ? 'justify-end' : 'justify-start'}`}>
                     <div className={`max-w-[85%] px-3 py-2 rounded-2xl text-sm whitespace-pre-wrap break-words ${m.sender === 'guest' ? 'bg-brand-600 text-white rounded-br-sm' : 'bg-white dark:bg-gray-800 text-gray-800 dark:text-gray-100 border border-gray-100 dark:border-gray-700 rounded-bl-sm'}`}>
-                      {m.sender === 'team' && <div className="text-[10px] font-semibold text-amber-600 mb-0.5">👤 {ui.team}</div>}
+                      {m.sender === 'team' && <div className="text-[10px] font-semibold text-amber-600 mb-0.5">{ui.team}</div>}
                       {m.text}
                     </div>
                   </div>
