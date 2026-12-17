@@ -25,8 +25,11 @@ export default function PlayingCard({ card, size = 'md', fourColor, dim, highlig
     return (
       <div
         aria-hidden
-        className={`${base} border-brand-800 bg-brand-700 bg-[repeating-linear-gradient(45deg,rgba(255,255,255,0.12)_0_4px,transparent_4px_8px)] ${dim ? 'opacity-40' : ''}`}
-      />
+        className={`${base} p-[3px] border-white/80 bg-white ${dim ? 'opacity-40' : ''}`}
+      >
+        {/* classic back: white border, deep red lattice */}
+        <div className="w-full h-full rounded-[inherit] bg-[#9b1c2c] bg-[repeating-linear-gradient(45deg,rgba(255,255,255,0.14)_0_2px,transparent_2px_7px),repeating-linear-gradient(-45deg,rgba(255,255,255,0.14)_0_2px,transparent_2px_7px)]" />
+      </div>
     )
   }
   const rank = card[0] === 'T' ? '10' : card[0]
@@ -34,11 +37,16 @@ export default function PlayingCard({ card, size = 'md', fourColor, dim, highlig
   const color = (fourColor ? SUIT_COLOR_4 : SUIT_COLOR)[suit]
   return (
     <div
-      className={`${base} bg-white border-gray-300 flex flex-col items-center justify-center leading-none font-bold ${color} ${dim ? 'opacity-40' : ''} ${highlight ? 'ring-2 ring-amber-400 -translate-y-1' : ''}`}
+      className={`${base} relative bg-white border-gray-300 leading-none font-bold ${color} ${dim ? 'opacity-40' : ''} ${highlight ? 'ring-2 ring-amber-400 -translate-y-1' : ''}`}
+      role="img"
       aria-label={`${rank}${SUIT_SYMBOL[suit]}`}
     >
-      <span>{rank}</span>
-      <span className="mt-0.5">{SUIT_SYMBOL[suit]}</span>
+      {/* corner index like a real card, big pip in the middle */}
+      <span className="absolute top-[6%] left-[10%] flex flex-col items-center tracking-tighter" aria-hidden="true">
+        <span>{rank}</span>
+        <span className="text-[0.7em] -mt-px">{SUIT_SYMBOL[suit]}</span>
+      </span>
+      <span className="absolute right-[10%] bottom-[6%] text-[1.35em]" aria-hidden="true">{SUIT_SYMBOL[suit]}</span>
     </div>
   )
 }

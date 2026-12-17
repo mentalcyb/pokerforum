@@ -1,5 +1,6 @@
 'use client'
 import { Fragment, useCallback, useEffect, useRef, useState } from 'react'
+import { Bell, BellOff, Coins, Plus, Settings, Spade, Timer } from 'lucide-react'
 import Link from 'next/link'
 import { useParams } from 'next/navigation'
 import { useApp } from '@/contexts/AppContext'
@@ -63,10 +64,10 @@ function playChips() {
 
 // Table felt colors a player can pick (saved per browser). Full class names so Tailwind keeps them.
 const FELTS = {
-  green: { felt: 'from-emerald-700 to-emerald-900', swatch: 'bg-emerald-600' },
-  blue: { felt: 'from-blue-700 to-blue-950', swatch: 'bg-blue-600' },
-  red: { felt: 'from-red-700 to-red-950', swatch: 'bg-red-700' },
-  black: { felt: 'from-gray-700 to-gray-950', swatch: 'bg-gray-800' },
+  green: { hi: '#1f7a55', lo: '#0b3b29', swatch: 'bg-emerald-600' },
+  blue: { hi: '#1f4f8a', lo: '#0b2142', swatch: 'bg-blue-600' },
+  red: { hi: '#8a2430', lo: '#3d0d14', swatch: 'bg-red-700' },
+  black: { hi: '#34404d', lo: '#0f1419', swatch: 'bg-gray-800' },
 } as const
 type Felt = keyof typeof FELTS
 
@@ -291,10 +292,24 @@ export default function HomeGameTablePage() {
   const minTo = s && me ? Math.min(s.currentBet + s.minRaise, me.bet + me.stack) : 0
   useEffect(() => { setRaiseTo(minTo) }, [minTo, s?.handNo, s?.street])
 
+  // Keyboard: F fold · C check/call · R bet/raise (ignored while typing in the chat or a field)
+  const keyActions = useRef<{ f?: () => void; c?: () => void; r?: () => void }>({})
+  useEffect(() => {
+    function onKey(e: KeyboardEvent) {
+      if (e.ctrlKey || e.metaKey || e.altKey || e.repeat) return
+      const el = e.target as HTMLElement | null
+      if (el && (el.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(el.tagName))) return
+      const run = keyActions.current[e.key.toLowerCase() as 'f' | 'c' | 'r']
+      if (run) { e.preventDefault(); run() }
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [])
+
   if (notFound) {
     return (
       <div className="max-w-md mx-auto px-4 py-16 text-center">
-        <div className="text-4xl mb-3">🃏</div>
+        <Spade className="w-10 h-10 mx-auto mb-3 text-gray-300 dark:text-gray-600" strokeWidth={1.5} aria-hidden="true" />
         <p className="text-gray-600 dark:text-gray-400 mb-4">{t.hgNotFound}</p>
         <Link href="/home-games" className="text-brand-600 text-sm font-medium">{t.hgBackToLobby}</Link>
       </div>
@@ -329,6 +344,13 @@ export default function HomeGameTablePage() {
   const champion = tour?.finished ? tour.places.find(p => p.place === 1) : undefined
   const mmss = (ms: number) => `${Math.floor(ms / 60000)}:${String(Math.floor((ms % 60000) / 1000)).padStart(2, '0')}`
   const startLabel = tour?.finished ? t.hgPlayAgain : t.hgStart
+  keyActions.current = myTurn && me && !busy
+    ? {
+        f: () => send('fold'),
+        c: () => send(toCall === 0 ? 'check' : 'call'),
+        r: canRaise ? () => send('raise', { amount: raiseTo }) : undefined,
+      }
+    : {}
 
   function toggleFourColor() { setFourColor(v => { writePref('poker-4color', !v); return !v }) }
   function chooseFelt(f: Felt) {
@@ -378,6 +400,9 @@ export default function HomeGameTablePage() {
   }
 
   const btn = 'px-3 py-2 text-sm font-semibold rounded-xl transition-colors disabled:opacity-50'
+  // the three decision buttons: tall, easy to hit on a phone, with their keyboard key
+  const actBtn = 'h-12 sm:h-14 px-3 inline-flex items-center justify-center gap-2 text-sm sm:text-base font-bold rounded-xl transition-colors disabled:opacity-50'
+  const kbd = 'hidden sm:inline-flex items-center justify-center w-5 h-5 rounded border border-current/30 text-[10px] font-semibold opacity-60'
 
   return (
     <div className="max-w-6xl mx-auto px-3 sm:px-4 py-5">
@@ -385,9 +410,9 @@ export default function HomeGameTablePage() {
       <div className="flex flex-wrap items-start justify-between gap-3 mb-4">
         <div className="min-w-0 flex-1">
           <Link href="/home-games" className="text-xs text-gray-500 hover:text-brand-600">{t.hgBackToLobby}</Link>
-          <h1 className="text-lg font-bold text-gray-900 dark:text-white truncate">🃏 {view.name}</h1>
+          <h1 className="text-lg font-bold text-gray-900 dark:text-white truncate flex items-center gap-2"><Spade className="w-5 h-5 text-brand-600 dark:text-brand-400 shrink-0" strokeWidth={1.75} aria-hidden="true" />{view.name}</h1>
           <div className="text-xs text-gray-500 dark:text-gray-400">
-            {tour && <span className="mr-1 font-semibold text-purple-600 dark:text-purple-300">🏆 {t.hgTournamentBadge} ·</span>}
+            {tour && <span className="mr-1 font-semibold text-purple-600 dark:text-purple-300">{t.hgTournamentBadge} ·</span>}
             {tour && tourRunning && <>{t.hgLevel(tour.level + 1)} · </>}
             {t.hgBlinds}: {blindsNow.sb}/{blindsNow.bb}
             {tourRunning && nextLevelIn !== null && nextBlinds && (
@@ -395,7 +420,7 @@ export default function HomeGameTablePage() {
             )}
             {tourRunning && tour && <> · {t.hgPlayersLeft(playersLeft, tour.entrants)}</>}
             {s.handNo > 0 && <> · {t.hgHand(s.handNo)}</>}
-            {' · '}<span className="text-amber-700 dark:text-amber-400">🪙 {t.hgPlayChips}</span>
+            {' · '}<span className="text-amber-700 dark:text-amber-400 inline-flex items-center gap-1"><Coins className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" />{t.hgPlayChips}</span>
           </div>
         </div>
         {/* Right side: display options, and the invite link right under them */}
@@ -416,7 +441,8 @@ export default function HomeGameTablePage() {
             ))}
           </div>
           <button onClick={toggleSound} title={t.hgSound}
-            className="px-2.5 py-1.5 rounded-lg border border-gray-200 dark:border-gray-700 text-xs">{sound ? '🔔' : '🔕'}</button>
+            aria-label={t.hgSound} aria-pressed={sound}
+            className="px-2.5 py-1.5 rounded-lg border border-gray-200 dark:border-gray-700 text-gray-600 dark:text-gray-300">{sound ? <Bell className="w-4 h-4" strokeWidth={1.75} aria-hidden="true" /> : <BellOff className="w-4 h-4" strokeWidth={1.75} aria-hidden="true" />}</button>
         </div>
         {!view.closed && (
           <div className="flex items-center gap-2 bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 rounded-xl px-3 py-2 max-w-full">
@@ -436,7 +462,18 @@ export default function HomeGameTablePage() {
         <div>
           {/* Table */}
           <div className="relative w-full aspect-[4/5] sm:aspect-[16/10] mx-auto select-none">
-            <div className={`absolute inset-[9%_5%] sm:inset-[12%_9%] rounded-[45%] bg-gradient-to-b ${FELTS[felt].felt} border-[10px] border-amber-900/80 shadow-[inset_0_0_40px_rgba(0,0,0,0.45)] transition-colors`} />
+            {/* padded rail → lit felt → betting line, like a real table */}
+            <div className="pf-rail absolute inset-[8%_4%] sm:inset-[11%_8%] rounded-[999px] p-[10px] sm:p-[14px]">
+              <div className="pf-felt relative w-full h-full rounded-[999px]"
+                style={{ ['--felt-hi' as string]: FELTS[felt].hi, ['--felt-lo' as string]: FELTS[felt].lo } as React.CSSProperties}>
+                <div className="absolute inset-[9%_7%] rounded-[999px] border border-white/10" aria-hidden="true" />
+                <div className="absolute inset-0 flex items-center justify-center pointer-events-none" aria-hidden="true">
+                  <div className="mt-[22%] sm:mt-[16%] flex items-center gap-1.5 text-white/[0.09] text-sm sm:text-lg font-bold tracking-wide">
+                    <Spade className="w-4 h-4 sm:w-5 sm:h-5" strokeWidth={2} />pokerforum.ge
+                  </div>
+                </div>
+              </div>
+            </div>
 
             {/* Board & pot */}
             <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 pointer-events-none">
@@ -472,8 +509,9 @@ export default function HomeGameTablePage() {
 
             {/* Bets in front of players */}
             {s.seats.map((p, i) => p && p.bet > 0 ? (
-              <div key={`bet${i}`} className="absolute -translate-x-1/2 -translate-y-1/2 px-2 py-0.5 rounded-full bg-amber-400 text-amber-950 text-[11px] font-bold shadow"
+              <div key={`bet${i}`} className="absolute -translate-x-1/2 -translate-y-1/2 flex items-center gap-1 pl-0.5 pr-2 py-0.5 rounded-full bg-black/45 text-white text-[11px] sm:text-xs font-bold tabular shadow"
                 style={seatPos(i, { x: 27, y: 25 })}>
+                <span className="w-4 h-4 rounded-full border-[3px] border-dashed border-white/85 bg-amber-500" aria-hidden="true" />
                 {p.bet.toLocaleString()}
               </div>
             ) : null)}
@@ -504,12 +542,15 @@ export default function HomeGameTablePage() {
                 return (
                   <div key={i} className="absolute -translate-x-1/2 -translate-y-1/2" style={pos}>
                     {canSit ? (
-                      <button onClick={() => send('sit', { seat: i })} disabled={busy}
-                        className="px-2.5 py-1.5 rounded-xl border-2 border-dashed border-white/50 bg-black/30 text-white text-[11px] sm:text-xs font-semibold hover:bg-black/50">
-                        {t.hgSitHere}
+                      <button onClick={() => send('sit', { seat: i })} disabled={busy} aria-label={t.hgSitHere}
+                        className="group flex flex-col items-center gap-1">
+                        <span className="w-11 h-11 sm:w-12 sm:h-12 rounded-full border-2 border-dashed border-white/45 bg-black/35 text-white/80 flex items-center justify-center group-hover:border-brand-400 group-hover:text-brand-300 group-hover:bg-black/55 transition-colors">
+                          <Plus className="w-5 h-5" strokeWidth={2} aria-hidden="true" />
+                        </span>
+                        <span className="px-2 py-0.5 rounded-md bg-black/50 text-white text-[10px] sm:text-[11px] font-semibold">{t.hgSitHere}</span>
                       </button>
                     ) : (
-                      <div className="px-2.5 py-1.5 rounded-xl border border-white/20 bg-black/20 text-white/50 text-[11px]">{t.hgEmptySeat}</div>
+                      <div className="w-11 h-11 sm:w-12 sm:h-12 rounded-full border border-white/15 bg-black/20" title={t.hgEmptySeat} aria-label={t.hgEmptySeat} />
                     )}
                   </div>
                 )
@@ -526,32 +567,35 @@ export default function HomeGameTablePage() {
                       : myOwn ? view.myCards.map(c => <PlayingCard key={c} card={c} size="md" fourColor={fourColor} />)
                       : showBacks ? [0, 1].map(k => <PlayingCard key={k} size="md" />) : null}
                   </div>
-                  <div className={`relative z-10 w-[5.5rem] sm:w-28 rounded-xl px-2 py-1.5 text-center shadow-lg border-2 transition-colors
-                    ${isTurn ? 'border-amber-400 bg-gray-900' : winners.has(i) ? 'border-emerald-300 bg-gray-900' : 'border-gray-700 bg-gray-900/90'}
-                    ${winAnim?.items.some(w => w.seat === i) ? 'pf-winner-glow' : ''}
-                    ${p.folded || p.sittingOut ? 'opacity-55' : ''}`}>
-                    <div className="flex items-center justify-center gap-1">
-                      <PokerAvatar avatarId={p.avatar} size={16} />
-                      <span className={`text-[11px] sm:text-xs font-semibold truncate ${isMe ? 'text-amber-300' : 'text-white'}`}>{p.name}</span>
+                  {/* avatar: amber ring + countdown when it is this player's turn */}
+                  <div className={`relative z-10 ${winAnim?.items.some(w => w.seat === i) ? 'pf-winner-glow rounded-full' : ''} ${p.folded || p.sittingOut ? 'opacity-50' : ''}`}>
+                    {isTurn && s.deadline ? (
+                      <svg className="absolute -inset-1.5 w-[calc(100%+12px)] h-[calc(100%+12px)] -rotate-90" viewBox="0 0 36 36" aria-hidden="true">
+                        <circle cx="18" cy="18" r="16.5" fill="none" stroke="rgba(0,0,0,0.35)" strokeWidth="2.5" />
+                        <circle cx="18" cy="18" r="16.5" fill="none" stroke={timePct < 25 ? '#ef4444' : '#fbbf24'} strokeWidth="2.5" strokeLinecap="round"
+                          strokeDasharray={`${(timePct / 100) * 103.7} 103.7`} className="transition-[stroke-dasharray] duration-200" />
+                      </svg>
+                    ) : null}
+                    <div className={`rounded-full p-0.5 ${isTurn ? 'bg-amber-400' : winners.has(i) ? 'bg-emerald-400' : isMe ? 'bg-brand-500' : 'bg-gray-700'}`}>
+                      <div className="rounded-full bg-gray-900 p-0.5"><PokerAvatar avatarId={p.avatar} size={40} /></div>
                     </div>
-                    <div className="text-[11px] sm:text-xs font-bold text-emerald-300">{p.stack.toLocaleString()}</div>
+                    {s.button === i && s.handNo > 0 && (
+                      <span title={t.hgDealer} className="absolute -top-1 -right-2 w-5 h-5 rounded-full bg-white text-gray-900 text-[10px] font-black flex items-center justify-center shadow ring-1 ring-gray-300">D</span>
+                    )}
+                  </div>
+                  <div className={`relative z-10 -mt-1.5 min-w-[5.75rem] sm:min-w-[6.75rem] max-w-[8rem] rounded-lg px-2.5 py-1 text-center shadow-lg border
+                    ${isTurn ? 'border-amber-400/80 bg-gray-950' : 'border-white/10 bg-gray-950/90'} ${p.folded || p.sittingOut ? 'opacity-60' : ''}`}>
+                    <div className={`text-[11px] sm:text-xs font-semibold truncate ${isMe ? 'text-amber-300' : 'text-white'}`}>{p.name}</div>
+                    <div className="text-[11px] sm:text-[13px] font-bold tabular text-emerald-300">{p.stack.toLocaleString()}</div>
                     {(p.folded || p.sittingOut || p.allIn) && (
-                      <div className="text-[9px] uppercase tracking-wide text-gray-400">
+                      <div className={`text-[9px] font-bold uppercase tracking-wider ${p.allIn ? 'text-red-400' : 'text-gray-400'}`}>
                         {p.allIn ? t.hgAllIn : p.sittingOut ? t.hgSittingOut : t.hgFolded}
                       </div>
                     )}
                     {shown && s.board.length >= 3 && (
-                      <div className="mt-0.5 text-[10px] sm:text-[11px] font-semibold text-amber-300 truncate">
+                      <div className="text-[10px] sm:text-[11px] font-semibold text-amber-300 truncate">
                         {t.hgHandNames[handCategory([...shown, ...s.board]) ?? 0]}
                       </div>
-                    )}
-                    {isTurn && s.deadline && (
-                      <div className="absolute left-1 right-1 -bottom-1.5 h-1 rounded-full bg-gray-700 overflow-hidden">
-                        <div className={`h-full ${timePct < 25 ? 'bg-red-500' : 'bg-amber-400'} transition-[width] duration-200`} style={{ width: `${timePct}%` }} />
-                      </div>
-                    )}
-                    {s.button === i && s.handNo > 0 && (
-                      <span title={t.hgDealer} className="absolute -top-2 -right-2 w-5 h-5 rounded-full bg-white text-gray-900 text-[10px] font-black flex items-center justify-center shadow">D</span>
                     )}
                   </div>
                 </div>
@@ -572,8 +616,8 @@ export default function HomeGameTablePage() {
               </p>
             ) : myTurn && me ? (
               <div className="space-y-3">
-                <div className="flex items-center justify-between">
-                  <span className="text-sm font-bold text-amber-600 dark:text-amber-400">⏱ {t.hgYourTurn} · {Math.ceil(timeLeft / 1000)}{t.hgSeconds}</span>
+                <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
+                  <span className="text-sm font-bold text-amber-600 dark:text-amber-400 inline-flex items-center gap-1.5"><Timer className="w-4 h-4" strokeWidth={1.75} aria-hidden="true" />{t.hgYourTurn} · <span className="tabular">{Math.ceil(timeLeft / 1000)}</span>{t.hgSeconds}</span>
                   <div className="flex items-center gap-3">
                     {myHand !== null && (
                     <div className="text-xs text-gray-500 dark:text-gray-400 text-right">{t.hgYourHand}:<br /><span className="text-sm font-bold text-amber-600 dark:text-amber-400">{t.hgHandNames[myHand]}</span></div>
@@ -582,13 +626,15 @@ export default function HomeGameTablePage() {
                   </div>
                 </div>
                 <div className="grid grid-cols-3 gap-2">
-                  <button onClick={() => send('fold')} disabled={busy} className={`${btn} bg-gray-200 dark:bg-gray-800 text-gray-800 dark:text-gray-200 hover:bg-gray-300`}>{t.hgFold}</button>
+                  <button onClick={() => send('fold')} disabled={busy} className={`${actBtn} bg-gray-200 hover:bg-gray-300 text-gray-900 dark:bg-gray-800 dark:hover:bg-gray-700 dark:text-white`}>
+                    {t.hgFold}<kbd className={kbd}>F</kbd>
+                  </button>
                   {toCall === 0
-                    ? <button onClick={() => send('check')} disabled={busy} className={`${btn} bg-sky-600 hover:bg-sky-700 text-white`}>{t.hgCheck}</button>
-                    : <button onClick={() => send('call')} disabled={busy} className={`${btn} bg-sky-600 hover:bg-sky-700 text-white`}>{t.hgCall(Math.min(toCall, me.stack))}</button>}
+                    ? <button onClick={() => send('check')} disabled={busy} className={`${actBtn} bg-sky-600 hover:bg-sky-700 text-white`}>{t.hgCheck}<kbd className={kbd}>C</kbd></button>
+                    : <button onClick={() => send('call')} disabled={busy} className={`${actBtn} bg-sky-600 hover:bg-sky-700 text-white`}><span className="tabular">{t.hgCall(Math.min(toCall, me.stack))}</span><kbd className={kbd}>C</kbd></button>}
                   <button onClick={() => send('raise', { amount: raiseTo })} disabled={busy || !canRaise}
-                    className={`${btn} bg-brand-600 hover:bg-brand-700 text-white`}>
-                    {raiseTo >= maxTo ? t.hgAllIn : `${s.currentBet === 0 ? t.hgBet : t.hgRaiseTo} ${raiseTo.toLocaleString()}`}
+                    className={`${actBtn} bg-brand-600 hover:bg-brand-700 text-white`}>
+                    <span className="tabular">{raiseTo >= maxTo ? t.hgAllIn : `${s.currentBet === 0 ? t.hgBet : t.hgRaiseTo} ${raiseTo.toLocaleString()}`}</span><kbd className={kbd}>R</kbd>
                   </button>
                 </div>
                 {canRaise && (
@@ -598,12 +644,14 @@ export default function HomeGameTablePage() {
                     <div className="flex flex-wrap gap-1.5">
                       {[
                         { label: t.hgMin, v: minTo },
+                        { label: '⅓', v: potRaise(1 / 3) },
                         { label: t.hgHalfPot, v: potRaise(0.5) },
+                        { label: '⅔', v: potRaise(2 / 3) },
                         { label: t.hgPot, v: potRaise(1) },
                         { label: t.hgAllIn, v: maxTo },
                       ].map(o => (
-                        <button key={o.label} onClick={() => setRaiseTo(o.v)}
-                          className="px-2.5 py-1 text-xs rounded-lg border border-gray-200 dark:border-gray-700 text-gray-700 dark:text-gray-300 hover:border-brand-400">{o.label}</button>
+                        <button key={o.label} onClick={() => setRaiseTo(o.v)} aria-pressed={raiseTo === o.v}
+                          className={`min-w-[2.75rem] px-2.5 py-1.5 text-xs font-semibold rounded-lg border transition-colors ${raiseTo === o.v ? 'border-brand-500 bg-brand-50 text-brand-700 dark:bg-brand-900/40 dark:text-brand-300' : 'border-gray-200 dark:border-gray-700 text-gray-700 dark:text-gray-300 hover:border-brand-400'}`}>{o.label}</button>
                       ))}
                       <input type="number" min={minTo} max={maxTo} value={raiseTo}
                         onChange={e => setRaiseTo(Math.max(0, Math.floor(Number(e.target.value) || 0)))}
@@ -652,7 +700,7 @@ export default function HomeGameTablePage() {
                     ? <button onClick={() => send('resume')} disabled={busy} className={`${btn} bg-brand-600 hover:bg-brand-700 text-white`}>{t.hgResume}</button>
                     : <button onClick={() => send('pause')} disabled={busy} className={`${btn} border border-gray-200 dark:border-gray-700 text-gray-700 dark:text-gray-300`}>{t.hgPause}</button>}
                 {s.paused && <span className="text-xs text-gray-500">{t.hgPausedNote}</span>}
-                <button onClick={openSettings} className={`${btn} border border-gray-200 dark:border-gray-700 text-gray-700 dark:text-gray-300`}>⚙️ {t.hgSettings}</button>
+                <button onClick={openSettings} className={`${btn} border border-gray-200 dark:border-gray-700 text-gray-700 dark:text-gray-300 inline-flex items-center gap-1.5`}><Settings className="w-4 h-4" strokeWidth={1.75} aria-hidden="true" />{t.hgSettings}</button>
                 <button onClick={() => { if (confirm(t.hgConfirmClose)) send('close') }} disabled={busy || s.phase === 'playing'}
                   className="ml-auto text-xs text-red-600 hover:underline disabled:opacity-40">{t.hgCloseTable}</button>
               </div>
