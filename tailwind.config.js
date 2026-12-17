@@ -1,4 +1,11 @@
 /** @type {import('tailwindcss').Config} */
+
+// Colours are CSS variables (src/app/globals.css) holding "R G B", so every existing
+// `gray-*` / `brand-*` class follows the design tokens and opacity modifiers still work.
+const scale = (name, steps) =>
+  Object.fromEntries(steps.map(s => [s, `rgb(var(--${name}-${s}) / <alpha-value>)`]))
+const STEPS = [50, 100, 200, 300, 400, 500, 600, 700, 800, 900, 950]
+
 module.exports = {
   darkMode: 'class',
   content: [
@@ -9,19 +16,15 @@ module.exports = {
   theme: {
     extend: {
       colors: {
-        brand: {
-          50: '#e8fdf5',
-          100: '#c3f8e3',
-          200: '#8df2c9',
-          300: '#4de6a8',
-          400: '#1fd18a',
-          500: '#0fb876',
-          600: '#0a9560',
-          700: '#0c7550',
-          800: '#0e5d41',
-          900: '#0d4d37',
-        }
-      }
+        gray: scale('gray', STEPS),
+        brand: scale('brand', STEPS),
+      },
+      fontFamily: {
+        sans: ['var(--font-latin)', 'var(--font-georgian)', 'system-ui', '-apple-system', 'Segoe UI', 'sans-serif'],
+      },
+      borderRadius: {
+        card: '14px',
+      },
     },
   },
   plugins: [],

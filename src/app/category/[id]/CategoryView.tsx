@@ -1,5 +1,7 @@
 'use client'
 import { useEffect, useRef, useState } from 'react'
+import { CalendarDays } from 'lucide-react'
+import CategoryIcon from '@/components/CategoryIcon'
 import { timeAgo as timeAgoText } from '@/lib/timeAgo'
 import { useParams } from 'next/navigation'
 import { createClient } from '@/lib/supabase'
@@ -11,9 +13,6 @@ import { flagUrl, trField } from '@/data/tournaments'
 import { useUpcomingTournaments } from '@/lib/useUpcomingTournaments'
 import { catName, catDesc } from '@/lib/i18n'
 
-const CATEGORY_ICONS: Record<string, string> = {
-  spade: '♠', trophy: '🏆', money: '💰', dice: '🎲', book: '📚', brain: '🧠'
-}
 
 import type { ForumCategory as Category, CategoryPost as Post } from '@/lib/forumData'
 
@@ -111,15 +110,15 @@ export default function CategoryView({ initial }: { initial?: { category: Catego
       </div>
 
       {/* Category header */}
-      <div className="bg-white dark:bg-gray-900 rounded-2xl border border-gray-200 dark:border-gray-800 p-6 mb-6 flex items-center justify-between gap-4">
+      <div className="bg-white dark:bg-gray-900 rounded-card border border-gray-200 dark:border-gray-800 p-6 mb-6 flex items-center justify-between gap-4">
         <div className="flex items-center gap-4">
-          <div className="w-12 h-12 bg-brand-50 dark:bg-brand-900/30 rounded-xl flex items-center justify-center text-2xl flex-shrink-0">
-            {CATEGORY_ICONS[category.icon] || '♠'}
+          <div className="w-12 h-12 bg-brand-50 text-brand-700 dark:bg-brand-900/40 dark:text-brand-400 rounded-xl flex items-center justify-center flex-shrink-0">
+            <CategoryIcon name={category.icon} className="w-6 h-6" />
           </div>
           <div>
             <h1 className="text-xl font-bold text-gray-900 dark:text-white">{catName(category, lang)}</h1>
             <p className="text-sm text-gray-500 dark:text-gray-400 mt-0.5">{catDesc(category, lang)}</p>
-            <p className="text-xs text-gray-400 mt-1">{posts.length} {t.posts}</p>
+            <p className="text-xs text-gray-500 dark:text-gray-400 mt-1 tabular">{category.post_count} {t.posts}</p>
           </div>
         </div>
         <Link
@@ -135,10 +134,10 @@ export default function CategoryView({ initial }: { initial?: { category: Catego
 
         {/* Posts list */}
         <div className="lg:col-span-2">
-          <div className="bg-white dark:bg-gray-900 rounded-2xl border border-gray-200 dark:border-gray-800 overflow-hidden">
+          <div className="bg-white dark:bg-gray-900 rounded-card border border-gray-200 dark:border-gray-800 overflow-hidden">
             {posts.length === 0 ? (
               <div className="p-12 text-center text-gray-400">
-                <div className="text-4xl mb-3">{CATEGORY_ICONS[category.icon] || '♠'}</div>
+                <CategoryIcon name={category.icon} className="w-9 h-9 mx-auto mb-3 text-gray-300 dark:text-gray-600" />
                 <div className="font-medium mb-1">{t.noPostsYet}</div>
                 <Link href={`/new-post?category=${category.id}`} className="text-brand-600 text-sm hover:underline">
                   {t.beFirst}
@@ -197,9 +196,9 @@ export default function CategoryView({ initial }: { initial?: { category: Catego
 
         {/* Sidebar — Tournaments */}
         <div className="lg:col-span-1">
-          <div className="bg-white dark:bg-gray-900 rounded-2xl border border-gray-200 dark:border-gray-800 overflow-hidden">
+          <div className="bg-white dark:bg-gray-900 rounded-card border border-gray-200 dark:border-gray-800 overflow-hidden">
             <div className="px-4 py-3.5 border-b border-gray-100 dark:border-gray-800 flex items-center gap-2">
-              <span className="text-base">🏆</span>
+              <CalendarDays className="w-4 h-4 text-brand-600 dark:text-brand-400" strokeWidth={1.75} aria-hidden="true" />
               <h2 className="font-semibold text-gray-900 dark:text-white text-sm">{t.upcomingTournaments}</h2>
             </div>
             {upcoming.length === 0 && <div className="px-4 py-3 text-xs text-gray-400">{t.noTournaments}</div>}

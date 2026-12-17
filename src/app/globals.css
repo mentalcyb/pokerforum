@@ -4,12 +4,43 @@
 
 * { box-sizing: border-box; }
 
-/* Match the browser's own UI (scrollbars, form controls) to the site's chosen theme */
-:root { color-scheme: light; }
-:root.dark { color-scheme: dark; }
+/* ── Design tokens ("night table") ──────────────────────────────────────────
+   Cool ink neutrals + one green accent. Values are "R G B" so Tailwind's
+   opacity modifiers work (tailwind.config.js). The dark theme re-tunes only the
+   steps that must change to keep text contrast at WCAG AA (4.5:1). */
+:root {
+  color-scheme: light;
+  --gray-50: 246 248 250;   --gray-100: 237 241 245;  --gray-200: 223 229 236;
+  --gray-300: 197 207 218;  --gray-400: 98 113 130;   --gray-500: 84 98 114;
+  --gray-600: 70 83 98;     --gray-700: 42 54 68;     --gray-800: 31 42 54;
+  --gray-900: 18 25 34;     --gray-950: 11 15 20;
+
+  --brand-50: 233 251 243;  --brand-100: 201 245 225; --brand-200: 148 235 198;
+  --brand-300: 94 224 170;  --brand-400: 61 220 151;  --brand-500: 22 168 108;
+  --brand-600: 11 122 85;   --brand-700: 9 100 74;    --brand-800: 10 77 58;
+  --brand-900: 11 58 45;    --brand-950: 7 35 25;
+}
+:root.dark {
+  color-scheme: dark;
+  /* muted text reads lighter on the dark ground */
+  --gray-400: 147 161 176;  --gray-500: 128 142 158;
+  /* accent green: brighter on dark so links and numbers stay readable */
+  --brand-600: 22 168 108;  --brand-700: 18 140 90;
+}
 
 body {
-  @apply bg-gray-50 dark:bg-gray-950 text-gray-900 dark:text-gray-100 transition-colors duration-200;
+  @apply bg-gray-50 dark:bg-gray-950 text-gray-900 dark:text-gray-100 antialiased;
+  font-feature-settings: "tnum" 0;
+}
+
+/* numbers that line up in lists and tables */
+.tabular { font-variant-numeric: tabular-nums; }
+
+/* visible keyboard focus everywhere, not on mouse click */
+:focus-visible { outline: 2px solid rgb(var(--brand-500)); outline-offset: 2px; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
 }
 
 /* ── Poker table: winning-pot animation ─────────────────────────────────── */

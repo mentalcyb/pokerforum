@@ -42,6 +42,17 @@ supabase/         database migrations and the security model — see supabase/RE
 public/           icons, PWA manifest, service worker
 ```
 
+## Design system
+
+- **Tokens** — colours are CSS variables in `src/app/globals.css` (cool ink neutrals + one green
+  accent), exposed to Tailwind as the `gray-*` / `brand-*` scales in `tailwind.config.js`. Light and
+  dark themes share the scale; dark re-tunes only the steps needed to keep text at WCAG AA contrast.
+- **Theme** — follows the device setting until the visitor picks one; a pre-paint script in
+  `layout.tsx` prevents a light flash on dark devices.
+- **Type** — Noto Sans Georgian (variable), self-hosted from npm via `next/font/local`; Latin and
+  Georgian are separate files so each page only downloads the script it shows.
+- **Icons** — [Lucide](https://lucide.dev), 1.75 stroke; no emoji in interface chrome.
+
 ## Getting started
 
 Requires Node 22 (`.nvmrc`).

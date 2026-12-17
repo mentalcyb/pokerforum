@@ -1,5 +1,6 @@
 'use client'
 import Link from 'next/link'
+import { CalendarDays, Calculator, Download, MessageCircle, Moon, Newspaper, Settings, ShieldCheck, Spade, Sun, Trophy, Tv } from 'lucide-react'
 import { HolidayLights, SantaHat } from '@/components/Holiday'
 import { useApp } from '@/contexts/AppContext'
 import { useEffect, useRef, useState } from 'react'
@@ -97,7 +98,7 @@ export default function Navbar() {
   const close = () => setMenuOpen(false)
 
   return (
-    <nav className="sticky top-0 z-50 bg-white dark:bg-gray-900 border-b border-gray-200 dark:border-gray-800 shadow-sm">
+    <nav className="sticky top-0 z-50 bg-white/85 dark:bg-gray-950/80 backdrop-blur border-b border-gray-200 dark:border-gray-800">
       <HolidayLights />
       <div className="w-full px-4 lg:px-6 flex items-center justify-between gap-4 h-14">
 
@@ -118,22 +119,25 @@ export default function Navbar() {
           <LanguageDropdown />
           <button onClick={toggleDark}
             className="w-8 h-8 flex items-center justify-center rounded-md border border-gray-200 dark:border-gray-700 hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors text-gray-700 dark:text-gray-300"
-            title={dark ? t.lightMode : t.darkMode}>
-            {dark ? '☀️' : '🌙'}
+            title={dark ? t.lightMode : t.darkMode} aria-label={dark ? t.lightMode : t.darkMode}>
+            {dark ? <Sun className="w-4 h-4" strokeWidth={1.75} aria-hidden="true" /> : <Moon className="w-4 h-4" strokeWidth={1.75} aria-hidden="true" />}
           </button>
 
-            <Link href="/news" className="px-3 py-1.5 text-sm text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white transition-colors font-medium hidden lg:inline-flex items-center gap-1">
-              📰 {t.news}
+            <Link href="/news" className="px-3 py-1.5 text-sm text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white transition-colors font-medium hidden lg:inline-flex items-center gap-1.5">
+              <Newspaper className="w-4 h-4" strokeWidth={1.75} aria-hidden="true" /> {t.news}
             </Link>
-            <Link href="/streams" className="px-3 py-1.5 text-sm text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white transition-colors font-medium hidden lg:inline-flex items-center gap-1">
-              📺 {t.streams}
+            <Link href="/rankings" className="px-3 py-1.5 text-sm text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white transition-colors font-medium hidden lg:inline-flex items-center gap-1.5">
+              <Trophy className="w-4 h-4" strokeWidth={1.75} aria-hidden="true" /> {t.rankings}
+            </Link>
+            <Link href="/streams" className="px-3 py-1.5 text-sm text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white transition-colors font-medium hidden lg:inline-flex items-center gap-1.5">
+              <Tv className="w-4 h-4" strokeWidth={1.75} aria-hidden="true" /> {t.streams}
               {liveCount > 0 && <span className="w-2 h-2 rounded-full bg-red-500 animate-pulse" title={t.streamsLiveNow} />}
             </Link>
-            <Link href="/odds-calculator" className="px-3 py-1.5 text-sm text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white transition-colors font-medium hidden lg:inline-flex items-center gap-1">
-              🎲 {t.oddsCalc}
+            <Link href="/odds-calculator" className="px-3 py-1.5 text-sm text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white transition-colors font-medium hidden lg:inline-flex items-center gap-1.5">
+              <Calculator className="w-4 h-4" strokeWidth={1.75} aria-hidden="true" /> {t.oddsCalc}
             </Link>
-            <Link href="/home-games" className="px-3 py-1.5 text-sm text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white transition-colors font-medium hidden lg:inline-flex items-center gap-1">
-              🃏 {t.homeGames}
+            <Link href="/home-games" className="px-3 py-1.5 text-sm text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white transition-colors font-medium hidden lg:inline-flex items-center gap-1.5">
+              <Spade className="w-4 h-4" strokeWidth={1.75} aria-hidden="true" /> {t.homeGames}
             </Link>
 
           {user ? (
@@ -141,12 +145,12 @@ export default function Navbar() {
               {(isAdmin || isMod) && (
                 <Link href="/admin" title={isAdmin ? t.adminBadge : t.isModerator}
                   className="px-2.5 py-1.5 text-sm text-amber-600 dark:text-amber-400 border border-amber-200 dark:border-amber-800 rounded-lg hover:bg-amber-50 dark:hover:bg-amber-900/20 transition-colors font-medium">
-                  {isAdmin ? '⚙️' : '🛡️'}<span className="hidden xl:inline ml-1">{isAdmin ? t.adminBadge : t.isModerator}</span>
+                  {isAdmin ? <Settings className="w-4 h-4" strokeWidth={1.75} aria-hidden="true" /> : <ShieldCheck className="w-4 h-4" strokeWidth={1.75} aria-hidden="true" />}<span className="hidden xl:inline ml-1">{isAdmin ? t.adminBadge : t.isModerator}</span>
                 </Link>
               )}
               {isAdmin && (
                 <Link href="/chats" title="სტუმრების ჩატი" className="relative flex items-center justify-center w-8 h-8 rounded-md border border-gray-200 dark:border-gray-700 hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors">
-                  💬
+                  <MessageCircle className="w-4 h-4" strokeWidth={1.75} aria-hidden="true" />
                   {chatUnread > 0 && <span className="absolute -top-1 -right-1 min-w-4 h-4 px-1 bg-red-600 text-white text-[10px] rounded-full flex items-center justify-center font-bold">{chatUnread}</span>}
                 </Link>
               )}
@@ -226,41 +230,41 @@ export default function Navbar() {
             <LanguageSegmented />
             <button onClick={toggleDark}
               className="flex-1 py-2 text-sm rounded-lg border border-gray-200 dark:border-gray-700 hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors text-gray-700 dark:text-gray-300 text-center">
-              {dark ? '☀️ ' + t.lightMode : '🌙 ' + t.darkMode}
+              <span className="inline-flex items-center gap-2">{dark ? <Sun className="w-4 h-4" strokeWidth={1.75} aria-hidden="true" /> : <Moon className="w-4 h-4" strokeWidth={1.75} aria-hidden="true" />}{dark ? t.lightMode : t.darkMode}</span>
             </button>
           </div>
 
           {/* Tools (always visible) */}
           <div className="pb-2 border-b border-gray-100 dark:border-gray-800 space-y-1">
             <Link href="/news" onClick={close} className="flex items-center gap-3 py-2.5 px-2 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors">
-              <span className="text-lg">📰</span>
+              <Newspaper className="w-5 h-5 text-gray-500 dark:text-gray-400" strokeWidth={1.75} aria-hidden="true" />
               <span className="text-sm font-medium text-gray-700 dark:text-gray-300">{t.news}</span>
             </Link>
             <Link href="/tournaments" onClick={close} className="flex items-center gap-3 py-2.5 px-2 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors">
-              <span className="text-lg">🏆</span>
+              <CalendarDays className="w-5 h-5 text-gray-500 dark:text-gray-400" strokeWidth={1.75} aria-hidden="true" />
               <span className="text-sm font-medium text-gray-700 dark:text-gray-300">{t.tournamentsNav}</span>
             </Link>
             <Link href="/rankings" onClick={close} className="flex items-center gap-3 py-2.5 px-2 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors">
-              <span className="text-lg">🏅</span>
+              <Trophy className="w-5 h-5 text-gray-500 dark:text-gray-400" strokeWidth={1.75} aria-hidden="true" />
               <span className="text-sm font-medium text-gray-700 dark:text-gray-300">{t.rankingsTitle}</span>
             </Link>
             {canInstall && (
               <button onClick={() => { close(); openInstallCard() }} className="w-full flex items-center gap-3 py-2.5 px-2 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors text-left">
-                <span className="text-lg">📲</span>
+                <Download className="w-5 h-5 text-gray-500 dark:text-gray-400" strokeWidth={1.75} aria-hidden="true" />
                 <span className="text-sm font-medium text-gray-700 dark:text-gray-300">{t.installButton}</span>
               </button>
             )}
             <Link href="/streams" onClick={close} className="flex items-center gap-3 py-2.5 px-2 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors">
-              <span className="text-lg">📺</span>
+              <Tv className="w-5 h-5 text-gray-500 dark:text-gray-400" strokeWidth={1.75} aria-hidden="true" />
               <span className="text-sm font-medium text-gray-700 dark:text-gray-300">{t.streams}</span>
               {liveCount > 0 && <span className="ml-auto text-[11px] font-bold px-2 py-0.5 rounded bg-red-600 text-white">● {liveCount} LIVE</span>}
             </Link>
             <Link href="/odds-calculator" onClick={close} className="flex items-center gap-3 py-2.5 px-2 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors">
-              <span className="text-lg">🎲</span>
+              <Calculator className="w-5 h-5 text-gray-500 dark:text-gray-400" strokeWidth={1.75} aria-hidden="true" />
               <span className="text-sm font-medium text-gray-700 dark:text-gray-300">{t.oddsCalc}</span>
             </Link>
             <Link href="/home-games" onClick={close} className="flex items-center gap-3 py-2.5 px-2 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors">
-              <span className="text-lg">🃏</span>
+              <Spade className="w-5 h-5 text-gray-500 dark:text-gray-400" strokeWidth={1.75} aria-hidden="true" />
               <span className="text-sm font-medium text-gray-700 dark:text-gray-300">{t.homeGames}</span>
             </Link>
           </div>
@@ -289,12 +293,12 @@ export default function Navbar() {
 
               {isAdmin && (<>
                 <Link href="/chats" onClick={close} className="flex items-center gap-3 py-2.5 px-2 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors">
-                  <span className="text-lg">💬</span>
+                  <MessageCircle className="w-5 h-5 text-gray-500 dark:text-gray-400" strokeWidth={1.75} aria-hidden="true" />
                   <span className="text-sm font-medium text-gray-700 dark:text-gray-300">სტუმრების ჩატი</span>
                   {chatUnread > 0 && <span className="ml-auto text-[11px] font-bold px-2 py-0.5 rounded bg-red-600 text-white">{chatUnread}</span>}
                 </Link>
                 <Link href="/admin" onClick={close} className="flex items-center gap-3 py-2.5 px-2 rounded-lg hover:bg-amber-50 dark:hover:bg-amber-900/20 transition-colors">
-                  <span className="text-lg">⚙️</span>
+                  <Settings className="w-5 h-5 text-amber-600 dark:text-amber-400" strokeWidth={1.75} aria-hidden="true" />
                   <span className="text-sm font-medium text-amber-600 dark:text-amber-400">{t.adminBadge}</span>
                 </Link>
               </>)}

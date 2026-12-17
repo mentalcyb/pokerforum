@@ -1,5 +1,6 @@
 'use client'
 import React, { useEffect, useState } from 'react'
+import { ImageOff } from 'lucide-react'
 import { useApp } from '@/contexts/AppContext'
 
 // ── YouTube ──────────────────────────────────────────────────────────────────
@@ -88,7 +89,7 @@ function ImageSegment({ url }: { url: string }) {
     return (
       <a href={url} target="_blank" rel="noopener noreferrer"
         className="inline-flex items-center gap-1.5 my-2 px-3 py-1.5 text-xs rounded-lg border border-gray-200 dark:border-gray-700 text-brand-600 hover:underline">
-        🖼️ {t.imageLoadFailed}
+        <ImageOff className="w-4 h-4" strokeWidth={1.75} aria-hidden="true" /> {t.imageLoadFailed}
       </a>
     )
   }
