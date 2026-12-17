@@ -149,6 +149,12 @@ async function summarize(items: FeedItem[]): Promise<Summary[]> {
 // ── full articles ──────────────────────────────────────────────────────────
 
 const PAGE_HEADERS = { 'User-Agent': 'Mozilla/5.0 (compatible; pokerforum.ge news bot; +https://pokerforum.ge/news)' }
+// some news sites only serve their pages to a normal browser
+const BROWSER_HEADERS = {
+  'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36',
+  'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
+  'Accept-Language': 'en-US,en;q=0.9',
+}
 
 /** An article page: its main text (paragraphs, no menus/scripts) and its preview photo. */
 async function fetchArticle(url: string): Promise<{ text: string; image: string | null }> {
@@ -236,27 +242,46 @@ export async function backfillArticles(limit = 12, budgetMs = 25000): Promise<nu
   return done
 }
 
+export type PhotoRun = { checked: number; found: number; none: number; blocked: number; statuses: Record<string, number> }
+
 /**
- * Look up preview photos for stories that don't have one yet (cheap: one page fetch each).
- * Stores '' when the source has no picture, so it isn't fetched again.
+ * Find photos for stories that don't have one yet.
+ * 1) the sources' current RSS feeds (most news sites put the photo there, and feeds are rarely
+ *    blocked), matched by the story's link; 2) otherwise the article page's og:image.
+ * '' is stored only when the page really loaded and has no picture; a blocked or failed page
+ * (403, 429, 5xx, timeout) stays NULL and is tried again on the next run.
  */
-export async function backfillImages(limit = 30, budgetMs = 12000): Promise<number> {
+export async function backfillImages(limit = 30, budgetMs = 12000): Promise<PhotoRun> {
+  const run: PhotoRun = { checked: 0, found: 0, none: 0, blocked: 0, statuses: {} }
   const admin = createAdminClient()
   const { data, error } = await admin.from('news_items').select('id, source_url')
-    .is('image_url', null).eq('hidden', false).order('published_at', { ascending: false }).limit(limit)
-  if (error || !data?.length) return 0 // column missing (news_images.sql not run) or nothing to do
-  let found = 0
+    .or('image_url.is.null,image_url.eq.').eq('hidden', false)
+    .order('published_at', { ascending: false }).limit(limit)
+  if (error || !data?.length) return run // column missing (news_images.sql not run) or nothing to do
+
+  const fromFeeds = new Map<string, string>()
+  for (const it of (await Promise.all(NEWS_SOURCES.map(fetchFeed))).flat()) if (it.image) fromFeeds.set(it.link, it.image)
+
   const work = Promise.all(data.map(async (row: { id: number; source_url: string }) => {
-    try {
-      const res = await fetch(row.source_url, { headers: PAGE_HEADERS, cache: 'no-store', signal: AbortSignal.timeout(8000) })
-      const image = res.ok ? pageImage((await res.text()).slice(0, 200_000), row.source_url) : null
-      if (!res.ok && res.status >= 500) return // try again next run
-      await admin.from('news_items').update({ image_url: image ?? '' }).eq('id', row.id)
-      if (image) found++
-    } catch { /* network: try again next run */ }
+    run.checked++
+    let image = fromFeeds.get(row.source_url) ?? null
+    if (!image) {
+      try {
+        const res = await fetch(row.source_url, { headers: BROWSER_HEADERS, cache: 'no-store', redirect: 'follow', signal: AbortSignal.timeout(8000) })
+        run.statuses[res.status] = (run.statuses[res.status] ?? 0) + 1
+        if (!res.ok) { run.blocked++; return } // try again next run
+        image = pageImage((await res.text()).slice(0, 300_000), res.url || row.source_url)
+      } catch {
+        run.statuses.timeout = (run.statuses.timeout ?? 0) + 1
+        run.blocked++
+        return
+      }
+    }
+    await admin.from('news_items').update({ image_url: image ?? '' }).eq('id', row.id)
+    if (image) run.found++; else run.none++
   }))
   await Promise.race([work, new Promise(r => setTimeout(r, budgetMs))])
-  return found
+  return run
 }
 
 // ── one run ────────────────────────────────────────────────────────────────

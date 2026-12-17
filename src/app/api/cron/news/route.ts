@@ -22,9 +22,9 @@ async function handle(req: NextRequest) {
   const started = Date.now()
   const result = await updateNews()
   // preview photos for stories that don't have one yet (quick: one page fetch each)
-  let photos = 0
+  let photos: Awaited<ReturnType<typeof backfillImages>> | null = null
   try { photos = await backfillImages(30, 12000) } catch (e) { console.warn('[news] photos failed:', e) }
-  if (result.added > 0 || photos > 0) {
+  if (result.added > 0 || (photos?.found ?? 0) > 0) {
     revalidatePath('/news')
     revalidatePath('/')
   }
