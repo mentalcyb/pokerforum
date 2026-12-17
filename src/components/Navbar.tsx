@@ -123,21 +123,21 @@ export default function Navbar() {
             {dark ? <Sun className="w-4 h-4" strokeWidth={1.75} aria-hidden="true" /> : <Moon className="w-4 h-4" strokeWidth={1.75} aria-hidden="true" />}
           </button>
 
-            <Link href="/news" className="px-3 py-1.5 text-sm text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white transition-colors font-medium hidden lg:inline-flex items-center gap-1.5">
-              <Newspaper className="w-4 h-4" strokeWidth={1.75} aria-hidden="true" /> {t.news}
+            <Link href="/news" className="px-3 py-1.5 text-sm text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white transition-colors font-medium hidden lg:inline-flex items-center gap-1.5 title={t.news} aria-label={t.news}">
+              <Newspaper className="w-4 h-4" strokeWidth={1.75} aria-hidden="true" /> <span className="hidden min-[1760px]:inline">{t.news}</span>
             </Link>
-            <Link href="/rankings" className="px-3 py-1.5 text-sm text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white transition-colors font-medium hidden lg:inline-flex items-center gap-1.5">
-              <Trophy className="w-4 h-4" strokeWidth={1.75} aria-hidden="true" /> {t.rankings}
+            <Link href="/rankings" className="px-3 py-1.5 text-sm text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white transition-colors font-medium hidden lg:inline-flex items-center gap-1.5 title={t.rankings} aria-label={t.rankings}">
+              <Trophy className="w-4 h-4" strokeWidth={1.75} aria-hidden="true" /> <span className="hidden min-[1760px]:inline">{t.rankings}</span>
             </Link>
-            <Link href="/streams" className="px-3 py-1.5 text-sm text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white transition-colors font-medium hidden lg:inline-flex items-center gap-1.5">
-              <Tv className="w-4 h-4" strokeWidth={1.75} aria-hidden="true" /> {t.streams}
+            <Link href="/streams" className="px-3 py-1.5 text-sm text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white transition-colors font-medium hidden lg:inline-flex items-center gap-1.5 title={t.streams} aria-label={t.streams}">
+              <Tv className="w-4 h-4" strokeWidth={1.75} aria-hidden="true" /> <span className="hidden min-[1760px]:inline">{t.streams}</span>
               {liveCount > 0 && <span className="w-2 h-2 rounded-full bg-red-500 animate-pulse" title={t.streamsLiveNow} />}
             </Link>
-            <Link href="/odds-calculator" className="px-3 py-1.5 text-sm text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white transition-colors font-medium hidden lg:inline-flex items-center gap-1.5">
-              <Calculator className="w-4 h-4" strokeWidth={1.75} aria-hidden="true" /> {t.oddsCalc}
+            <Link href="/odds-calculator" className="px-3 py-1.5 text-sm text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white transition-colors font-medium hidden lg:inline-flex items-center gap-1.5 title={t.oddsCalc} aria-label={t.oddsCalc}">
+              <Calculator className="w-4 h-4" strokeWidth={1.75} aria-hidden="true" /> <span className="hidden min-[1760px]:inline">{t.oddsCalc}</span>
             </Link>
-            <Link href="/home-games" className="px-3 py-1.5 text-sm text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white transition-colors font-medium hidden lg:inline-flex items-center gap-1.5">
-              <Spade className="w-4 h-4" strokeWidth={1.75} aria-hidden="true" /> {t.homeGames}
+            <Link href="/home-games" className="px-3 py-1.5 text-sm text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white transition-colors font-medium hidden lg:inline-flex items-center gap-1.5 title={t.homeGames} aria-label={t.homeGames}">
+              <Spade className="w-4 h-4" strokeWidth={1.75} aria-hidden="true" /> <span className="hidden min-[1760px]:inline">{t.homeGames}</span>
             </Link>
 
           {user ? (
@@ -145,7 +145,7 @@ export default function Navbar() {
               {(isAdmin || isMod) && (
                 <Link href="/admin" title={isAdmin ? t.adminBadge : t.isModerator}
                   className="px-2.5 py-1.5 text-sm text-amber-600 dark:text-amber-400 border border-amber-200 dark:border-amber-800 rounded-lg hover:bg-amber-50 dark:hover:bg-amber-900/20 transition-colors font-medium">
-                  {isAdmin ? <Settings className="w-4 h-4" strokeWidth={1.75} aria-hidden="true" /> : <ShieldCheck className="w-4 h-4" strokeWidth={1.75} aria-hidden="true" />}<span className="hidden xl:inline ml-1">{isAdmin ? t.adminBadge : t.isModerator}</span>
+                  {isAdmin ? <Settings className="w-4 h-4" strokeWidth={1.75} aria-hidden="true" /> : <ShieldCheck className="w-4 h-4" strokeWidth={1.75} aria-hidden="true" />}<span className="sr-only">{isAdmin ? t.adminBadge : t.isModerator}</span>
                 </Link>
               )}
               {isAdmin && (
@@ -175,7 +175,7 @@ export default function Navbar() {
                 <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden>
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"/>
                 </svg>
-                <span className="hidden xl:inline">{t.logout}</span>
+                <span className="sr-only">{t.logout}</span>
               </button>
             </>
           ) : (

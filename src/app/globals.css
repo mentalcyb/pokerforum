@@ -94,3 +94,19 @@ body {
   50% { opacity: 0.35; box-shadow: none; }
 }
 @media (prefers-reduced-motion: reduce) { .pf-bulb { animation: none; } }
+
+/* ── Poker table (home games) ─────────────────────────────────────────────── */
+/* padded leather rail */
+.pf-rail {
+  background: linear-gradient(180deg, #3b2b20 0%, #24180f 55%, #160e08 100%);
+  box-shadow:
+    0 22px 50px rgba(0, 0, 0, 0.45),
+    inset 0 2px 0 rgba(255, 255, 255, 0.10),
+    inset 0 -4px 8px rgba(0, 0, 0, 0.55);
+}
+/* felt lit from above, darker towards the rail */
+.pf-felt {
+  background: radial-gradient(ellipse 75% 70% at 50% 42%, var(--felt-hi) 0%, var(--felt-lo) 100%);
+  box-shadow: inset 0 0 0 2px rgba(0, 0, 0, 0.35), inset 0 10px 40px rgba(0, 0, 0, 0.45);
+  transition: background 300ms ease;
+}
