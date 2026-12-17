@@ -24,6 +24,13 @@ type Post = { id: number; title: string; created_at: string; last_activity_at?: 
 type Stats = { members: number; posts: number; online: number }
 type OnlineUser = { id: string; username: string; avatar: string | null; is_admin: boolean }
 
+/** The newest stories, preferring ones that have a photo; still newest first. */
+function pickWithPhotos(items: NewsItem[], n: number): NewsItem[] {
+  const withPhoto = items.filter(i => i.image_url)
+  const chosen = withPhoto.length >= n ? withPhoto.slice(0, n) : [...withPhoto, ...items.filter(i => !i.image_url)].slice(0, n)
+  return chosen.sort((a, b) => b.published_at.localeCompare(a.published_at))
+}
+
 export default function HomePage() {
   const { t, lang } = useApp()
   const upcoming = useUpcomingTournaments()
@@ -127,11 +134,11 @@ export default function HomePage() {
       fetch('/api/streams/live').then(r => r.json()).then(j => setLiveStreams(j.live ?? [])).catch(() => {})
       // latest news (optional: the table may not exist yet)
       const newsQuery = (fields: string) => supabase.from('news_items').select(fields)
-        .order('published_at', { ascending: false }).limit(4)
+        .order('published_at', { ascending: false }).limit(12)
       const NEWS_FIELDS = 'id, source, source_url, title_en, title_ka, summary_ka, summary_en, published_at'
       newsQuery(`${NEWS_FIELDS}, image_url`)
         .then(r => r.error ? newsQuery(NEWS_FIELDS) : r) // before supabase/news_images.sql
-        .then(({ data }) => setNews((data as unknown as NewsItem[]) ?? []))
+        .then(({ data }) => setNews(pickWithPhotos((data as unknown as NewsItem[]) ?? [], 4)))
       await loadStats()
     } catch (e) {
       console.error('[home] failed to load forum data:', e)
