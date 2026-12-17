@@ -10,10 +10,14 @@ const HOLIDAY_START = Date.parse('2026-12-14T00:00:00+04:00')
 const HOLIDAY_END = Date.parse('2027-01-14T00:00:00+04:00')
 const SNOW_OFF_KEY = 'pf-snow-off'
 
-// Decided after mount so the server render and the first client render always match.
+const inSeason = (now: number) => now >= HOLIDAY_START && now < HOLIDAY_END
+
+// Decided during render (server and browser agree, except in the very second the season
+// starts or ends), so the greeting card is in the first paint instead of popping in and
+// pushing the page down (that jump cost the home page its layout-shift score).
 export function useHoliday(): boolean {
-  const [on, setOn] = useState(false)
-  useEffect(() => { const now = Date.now(); setOn(now >= HOLIDAY_START && now < HOLIDAY_END) }, [])
+  const [on, setOn] = useState(() => inSeason(Date.now()))
+  useEffect(() => { setOn(inSeason(Date.now())) }, [])
   return on
 }
 
