@@ -26,6 +26,13 @@ export const NEWS_SOURCES = [
   { name: 'PokerTube', url: 'https://www.pokertube.com/feed/' },
 ] as const
 
+// some news sites only serve their pages to a normal browser
+const BROWSER_HEADERS = {
+  'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36',
+  'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
+  'Accept-Language': 'en-US,en;q=0.9',
+}
+
 const MAX_NEW_PER_RUN = 8
 const MAX_AGE_HOURS = 72
 // Good Georgian at low cost; override with the NEWS_MODEL env variable if needed.
@@ -68,16 +75,23 @@ export function parseRss(xml: string, source: string): FeedItem[] {
   return items
 }
 
+/** Last result per feed ('ok 25', 'HTTP 403', 'timeout'…), reported to the admin after a refresh. */
+export const feedStatus: Record<string, string> = {}
+
 async function fetchFeed(src: { name: string; url: string }): Promise<FeedItem[]> {
   try {
+    // a normal browser's headers: several poker sites' bot protection turns away anything else
     const res = await fetch(src.url, {
-      headers: { 'User-Agent': 'pokerforum.ge news bot (+https://pokerforum.ge/news)' },
+      headers: { ...BROWSER_HEADERS, Accept: 'application/rss+xml, application/xml;q=0.9, text/xml;q=0.8, */*;q=0.5' },
       cache: 'no-store',
       signal: AbortSignal.timeout(10000),
     })
     if (!res.ok) throw new Error(`HTTP ${res.status}`)
-    return parseRss(await res.text(), src.name)
+    const items = parseRss(await res.text(), src.name)
+    feedStatus[src.name] = items.length ? `ok ${items.length}` : 'empty'
+    return items
   } catch (e) {
+    feedStatus[src.name] = e instanceof Error ? (e.name === 'TimeoutError' ? 'timeout' : e.message) : 'error'
     console.warn(`[news] feed ${src.name} failed:`, e)
     return []
   }
@@ -149,12 +163,6 @@ async function summarize(items: FeedItem[]): Promise<Summary[]> {
 // ── full articles ──────────────────────────────────────────────────────────
 
 const PAGE_HEADERS = { 'User-Agent': 'Mozilla/5.0 (compatible; pokerforum.ge news bot; +https://pokerforum.ge/news)' }
-// some news sites only serve their pages to a normal browser
-const BROWSER_HEADERS = {
-  'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36',
-  'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
-  'Accept-Language': 'en-US,en;q=0.9',
-}
 
 /** An article page: its main text (paragraphs, no menus/scripts) and its preview photo. */
 async function fetchArticle(url: string): Promise<{ text: string; image: string | null }> {
@@ -286,7 +294,7 @@ export async function backfillImages(limit = 30, budgetMs = 12000): Promise<Phot
 
 // ── one run ────────────────────────────────────────────────────────────────
 
-export type NewsRunResult = { fetched: number; candidates: number; added: number; skipped: number; error?: string }
+export type NewsRunResult = { fetched: number; candidates: number; added: number; skipped: number; error?: string; feeds?: Record<string, string> }
 
 export async function updateNews(now = new Date()): Promise<NewsRunResult> {
   const admin = createAdminClient()
@@ -297,7 +305,7 @@ export async function updateNews(now = new Date()): Promise<NewsRunResult> {
   // skip stories we already have
   const links = Array.from(new Set(fresh.map(it => it.link)))
   const { data: existing, error: exErr } = await admin.from('news_items').select('source_url').in('source_url', links.length ? links : ['-'])
-  if (exErr) return { fetched: all.length, candidates: 0, added: 0, skipped: 0, error: exErr.message }
+  if (exErr) return { feeds: { ...feedStatus }, fetched: all.length, candidates: 0, added: 0, skipped: 0, error: exErr.message }
   const known = new Set((existing ?? []).map((r: { source_url: string }) => r.source_url))
   const candidates = fresh
     .filter((it, i, arr) => !known.has(it.link) && arr.findIndex(x => x.link === it.link) === i)
@@ -305,13 +313,13 @@ export async function updateNews(now = new Date()): Promise<NewsRunResult> {
     .slice(0, MAX_NEW_PER_RUN)
     .reverse() // oldest first, so duplicate_of points to the earlier story
 
-  if (candidates.length === 0) return { fetched: all.length, candidates: 0, added: 0, skipped: 0 }
+  if (candidates.length === 0) return { feeds: { ...feedStatus }, fetched: all.length, candidates: 0, added: 0, skipped: 0 }
 
   let summaries: Summary[]
   try {
     summaries = await summarize(candidates)
   } catch (e) {
-    return { fetched: all.length, candidates: candidates.length, added: 0, skipped: 0, error: String(e) }
+    return { feeds: { ...feedStatus }, fetched: all.length, candidates: candidates.length, added: 0, skipped: 0, error: String(e) }
   }
 
   const rows = summaries
@@ -341,11 +349,11 @@ export async function updateNews(now = new Date()): Promise<NewsRunResult> {
       ;({ data: inserted, error } = await admin.from('news_items')
         .upsert(plain, { onConflict: 'source_url', ignoreDuplicates: true }).select('*'))
     }
-    if (error) return { fetched: all.length, candidates: candidates.length, added: 0, skipped: 0, error: error.message }
+    if (error) return { feeds: { ...feedStatus }, fetched: all.length, candidates: candidates.length, added: 0, skipped: 0, error: error.message }
     // Write the full articles in parallel, but don't hold the run longer than ~30s;
     // any that aren't ready are written when someone first opens them.
     const writing = Promise.all(((inserted ?? []) as NewsItem[]).map(it => ensureArticle(it)))
     await Promise.race([writing, new Promise(r => setTimeout(r, 30000))])
   }
-  return { fetched: all.length, candidates: candidates.length, added: rows.length, skipped: candidates.length - rows.length }
+  return { feeds: { ...feedStatus }, fetched: all.length, candidates: candidates.length, added: rows.length, skipped: candidates.length - rows.length }
 }
