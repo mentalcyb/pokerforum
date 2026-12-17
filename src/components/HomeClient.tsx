@@ -1,6 +1,6 @@
 'use client'
 import { useEffect, useRef, useState } from 'react'
-import { Clock, Plus, Spade, Sparkles, Trophy, User } from 'lucide-react'
+import { Clock, Eye, Plus, Spade, Sparkles, Trophy, User } from 'lucide-react'
 import CategoryIcon from '@/components/CategoryIcon'
 import { timeAgo as timeAgoText } from '@/lib/timeAgo'
 import { HolidayBanner } from '@/components/Holiday'
@@ -194,16 +194,56 @@ export default function HomePage() {
             </div>
           </dl>
         </section>
-        <Link href="/rankings" className="group bg-white dark:bg-gray-900 rounded-card border border-gray-200 dark:border-gray-800 p-6 flex flex-col justify-between gap-4 hover:border-brand-500/60 transition-colors">
-          <div className="flex items-center gap-2 text-xs font-medium uppercase tracking-wider text-gray-500 dark:text-gray-400">
-            <Trophy className="w-4 h-4 text-brand-600 dark:text-brand-400" strokeWidth={1.75} aria-hidden="true" /> {t.heroTopPlayer}
-          </div>
-          <div>
-            <div className="text-3xl font-bold tabular tracking-tight text-brand-600 dark:text-brand-400">{formatUsd(GEORGIA_TOP[0].earnings)}</div>
-            <div className="mt-1 text-gray-900 dark:text-white font-medium">{GEORGIA_TOP[0].name}</div>
-          </div>
-          <div className="text-sm text-gray-500 dark:text-gray-400 group-hover:text-brand-600 dark:group-hover:text-brand-400 transition-colors">{t.rankingsAll} →</div>
-        </Link>
+        {liveStreams.length > 0 ? (
+          // someone is streaming right now: that is the most useful thing to show first
+          <Link href="/streams" className="bg-white dark:bg-gray-900 rounded-card border border-gray-200 dark:border-gray-800 p-6 flex flex-col gap-4 hover:border-red-400/60 transition-colors">
+            <div className="flex items-center gap-2 text-xs font-medium uppercase tracking-wider text-red-600 dark:text-red-400">
+              <span className="relative flex w-2 h-2" aria-hidden="true">
+                <span className="absolute inline-flex w-full h-full rounded-full bg-red-500 opacity-75 animate-ping" />
+                <span className="relative inline-flex w-2 h-2 rounded-full bg-red-500" />
+              </span>
+              {t.heroLiveNow}
+            </div>
+            <ul className="flex-1 space-y-3">
+              {liveStreams.slice(0, 3).map(s => (
+                <li key={s.id} className="flex items-center gap-3">
+                  <PokerAvatar avatarId={s.avatar ?? 'spade'} size={36} />
+                  <div className="flex-1 min-w-0">
+                    <div className="text-sm font-semibold text-gray-900 dark:text-white truncate">{s.username}</div>
+                    <div className="text-xs text-gray-500 dark:text-gray-400 truncate">{s.title || s.platform}</div>
+                  </div>
+                  {s.viewers != null && (
+                    <span className="inline-flex items-center gap-1 text-xs tabular text-gray-500 dark:text-gray-400">
+                      <Eye className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" />{s.viewers}
+                    </span>
+                  )}
+                </li>
+              ))}
+            </ul>
+            <div className="text-sm text-gray-500 dark:text-gray-400">{t.heroWatch} →</div>
+          </Link>
+        ) : (
+          // otherwise Georgia's top 3: the leader large, the next two beneath
+          <Link href="/rankings" className="group bg-white dark:bg-gray-900 rounded-card border border-gray-200 dark:border-gray-800 p-6 flex flex-col gap-4 hover:border-brand-500/60 transition-colors">
+            <div className="flex items-center gap-2 text-xs font-medium uppercase tracking-wider text-gray-500 dark:text-gray-400">
+              <Trophy className="w-4 h-4 text-brand-600 dark:text-brand-400" strokeWidth={1.75} aria-hidden="true" /> {t.heroTopPlayer}
+            </div>
+            <div>
+              <div className="text-3xl font-bold tabular tracking-tight text-brand-600 dark:text-brand-400">{formatUsd(GEORGIA_TOP[0].earnings)}</div>
+              <div className="mt-1 text-gray-900 dark:text-white font-medium">{GEORGIA_TOP[0].name}</div>
+            </div>
+            <ul className="flex-1 border-t border-gray-100 dark:border-gray-800 pt-3 space-y-2">
+              {GEORGIA_TOP.slice(1, 3).map(p => (
+                <li key={p.rank} className="flex items-center gap-3 text-sm">
+                  <span className="w-6 h-6 shrink-0 rounded-md bg-gray-100 dark:bg-gray-800 flex items-center justify-center text-xs font-bold tabular text-gray-600 dark:text-gray-300">{p.rank}</span>
+                  <span className="flex-1 truncate text-gray-800 dark:text-gray-200">{p.name}</span>
+                  <span className="tabular font-semibold text-gray-900 dark:text-white">{formatUsd(p.earnings)}</span>
+                </li>
+              ))}
+            </ul>
+            <div className="text-sm text-gray-500 dark:text-gray-400 group-hover:text-brand-600 dark:group-hover:text-brand-400 transition-colors">{t.rankingsAll} →</div>
+          </Link>
+        )}
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
@@ -288,40 +328,9 @@ export default function HomePage() {
         {/* Sidebar */}
         <div className="space-y-4">
 
-          {/* Streamers live now */}
+
+          {/* Georgian players TOP 5 — only when the hero card is busy with live streams */}
           {liveStreams.length > 0 && (
-            <Link href="/streams" className="block bg-white dark:bg-gray-900 rounded-card border border-red-200 dark:border-red-900/50 overflow-hidden hover:shadow-md transition">
-              <div className="px-5 py-3 border-b border-gray-100 dark:border-gray-800 font-semibold text-sm text-gray-900 dark:text-white">{t.streamsHomeTitle}</div>
-              {liveStreams.slice(0, 3).map(s => (
-                <div key={s.id} className="flex items-center gap-3 px-4 py-2.5 border-b border-gray-50 dark:border-gray-800 last:border-0">
-                  <PokerAvatar avatarId={s.avatar ?? 'spade'} size={28} />
-                  <div className="flex-1 min-w-0">
-                    <div className="text-sm font-medium text-gray-900 dark:text-white truncate">{s.username}</div>
-                    <div className="text-xs text-gray-400 truncate">{s.title}</div>
-                  </div>
-                  <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-red-600 text-white">LIVE</span>
-                </div>
-              ))}
-            </Link>
-          )}
-
-          {/* Live clock */}
-          {(() => {
-            const { time, date, weekday } = now ? getTbilisiTime(now) : { time: '--:--:--', date: '\u00a0', weekday: '\u00a0' }
-            return (
-              <div className="bg-white dark:bg-gray-900 rounded-card border border-gray-200 dark:border-gray-800 px-5 py-4">
-                <div className="flex items-center justify-between mb-2">
-                  <h2 className="font-semibold text-gray-900 dark:text-white text-sm flex items-center gap-2"><Clock className="w-4 h-4 text-gray-400" strokeWidth={1.75} aria-hidden="true" />{t.tbilisiTime}</h2>
-                  <span className="text-xs text-gray-400">UTC+4</span>
-                </div>
-                <div className="text-3xl font-semibold tabular text-gray-900 dark:text-white tracking-tight">{time}</div>
-                <div className="text-sm text-gray-600 dark:text-gray-400 mt-1">{weekday}</div>
-                <div className="text-xs text-gray-400 mt-0.5">{date}</div>
-              </div>
-            )
-          })()}
-
-          {/* Georgian players TOP 5 */}
           <div className="bg-white dark:bg-gray-900 rounded-card border border-gray-200 dark:border-gray-800 overflow-hidden">
             <div className="px-5 py-4 border-b border-gray-100 dark:border-gray-800">
               <h2 className="font-semibold text-gray-900 dark:text-white text-sm">{t.rankingsHomeTitle}</h2>
@@ -333,20 +342,21 @@ export default function HomePage() {
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src="https://flagcdn.com/w20/ge.png" width={18} height={12} alt="GE" className="inline-block rounded-[2px] shrink-0" />
                 <span className="flex-1 truncate text-gray-800 dark:text-gray-200">{p.name}</span>
-                <span className="text-xs font-semibold tabular-nums text-brand-600">{formatUsd(p.earnings)}</span>
+                <span className="text-xs font-semibold tabular text-brand-600 dark:text-brand-400">{formatUsd(p.earnings)}</span>
               </div>
             ))}
             <Link href="/rankings" className="flex items-center justify-center gap-1 px-5 py-3 text-xs font-semibold text-brand-600 hover:bg-brand-50 dark:hover:bg-brand-900/20 transition-colors border-t border-gray-100 dark:border-gray-800">
               {t.rankingsAll} →
             </Link>
           </div>
+          )}
 
+          {upcoming.length > 0 && (
           <div className="bg-white dark:bg-gray-900 rounded-card border border-gray-200 dark:border-gray-800 overflow-hidden">
             <div className="px-5 py-4 border-b border-gray-100 dark:border-gray-800">
               <h2 className="font-semibold text-gray-900 dark:text-white text-sm">{t.upcomingTournaments}</h2>
             </div>
-            {upcoming.length === 0 && <div className="px-5 py-4 text-xs text-gray-400">{t.noTournaments}</div>}
-            {upcoming.slice(0, 4).map(tr => {
+                        {upcoming.slice(0, 4).map(tr => {
               const seriesColors: Record<string, string> = {
                 EPT: 'bg-red-100 dark:bg-red-900/30 text-red-700 dark:text-red-400',
                 WPT: 'bg-blue-100 dark:bg-blue-900/30 text-blue-700 dark:text-blue-400',
@@ -380,6 +390,7 @@ export default function HomePage() {
               {t.allSeries} →
             </Link>
           </div>
+          )}
 
           {/* Online users */}
           <div className="bg-white dark:bg-gray-900 rounded-card border border-gray-200 dark:border-gray-800 overflow-hidden">
@@ -428,6 +439,22 @@ export default function HomePage() {
               </div>
             )}
           </div>
+
+          {/* Live clock */}
+          {(() => {
+            const { time, date, weekday } = now ? getTbilisiTime(now) : { time: '--:--:--', date: '\u00a0', weekday: '\u00a0' }
+            return (
+              <div className="bg-white dark:bg-gray-900 rounded-card border border-gray-200 dark:border-gray-800 px-5 py-4">
+                <div className="flex items-center justify-between mb-2">
+                  <h2 className="font-semibold text-gray-900 dark:text-white text-sm flex items-center gap-2"><Clock className="w-4 h-4 text-gray-400" strokeWidth={1.75} aria-hidden="true" />{t.tbilisiTime}</h2>
+                  <span className="text-xs text-gray-400">UTC+4</span>
+                </div>
+                <div className="text-3xl font-semibold tabular text-gray-900 dark:text-white tracking-tight">{time}</div>
+                <div className="text-sm text-gray-600 dark:text-gray-400 mt-1">{weekday}</div>
+                <div className="text-xs text-gray-400 mt-0.5">{date}</div>
+              </div>
+            )
+          })()}
 
           <Link href="/home-games" className="block rounded-card p-5 bg-brand-900 dark:bg-brand-950 border border-brand-800 text-white hover:border-brand-500 transition-colors">
             <Spade className="w-6 h-6 mb-3 text-brand-400" strokeWidth={1.75} aria-hidden="true" />
