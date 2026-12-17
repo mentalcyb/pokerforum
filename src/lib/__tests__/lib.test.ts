@@ -35,3 +35,12 @@ test('clientIp: falls back to x-real-ip, then "unknown"', () => {
   assert.equal(clientIp(req({ 'x-real-ip': '9.9.9.9' })), '9.9.9.9')
   assert.equal(clientIp(req({})), 'unknown')
 })
+
+import { modelList, DEFAULT_MODELS } from '../ai'
+
+test('modelList: env override goes first, defaults follow without duplicates', () => {
+  assert.deepEqual(modelList(undefined), DEFAULT_MODELS)
+  assert.deepEqual(modelList('  '), DEFAULT_MODELS)
+  assert.equal(modelList('x/y')[0], 'x/y')
+  assert.equal(modelList(DEFAULT_MODELS[1]).filter(m => m === DEFAULT_MODELS[1]).length, 1)
+})
