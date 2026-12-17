@@ -5,7 +5,7 @@ import type { Lang } from '@/lib/translations'
 
 // Flag images instead of emoji: emoji flags don't render on Windows.
 const LANGUAGES: { code: Lang; label: string; flag: string }[] = [
-  { code: 'ka', label: 'ქართული', flag: 'https://flagcdn.com/w20/ge.png' },
+  { code: 'ka', label: 'ქართული', flag: '/flags/ge.svg' },
   { code: 'en', label: 'English', flag: 'https://flagcdn.com/w20/gb.png' },
 ]
 

@@ -29,7 +29,7 @@ export default function RankingsView() {
             <span className={`inline-flex w-7 h-7 rounded-md items-center justify-center text-xs font-bold tabular ${p.rank <= 3 ? 'bg-brand-50 text-brand-700 dark:bg-brand-900/40 dark:text-brand-400' : 'text-gray-500 dark:text-gray-400'}`}>{p.rank}</span>
             <span className="flex items-center gap-2 min-w-0">
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src="https://flagcdn.com/w20/ge.png" width={20} height={14} alt="GE" className="inline-block rounded-[2px] shrink-0" />
+              <img src="/flags/ge.svg" width={20} height={14} alt="GE" className="inline-block rounded-[2px] shrink-0" />
               <span className={`truncate ${p.rank <= 3 ? 'font-semibold text-gray-900 dark:text-white' : 'text-gray-800 dark:text-gray-200'}`}>{p.name}</span>
             </span>
             <span className="text-right font-semibold tabular-nums text-brand-600">{formatUsd(p.earnings)}</span>
