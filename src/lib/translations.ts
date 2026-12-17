@@ -5,7 +5,9 @@ export const translations = {
     tagline: 'ქართული პოკერის ფორუმი',
     heroTitle: 'ქართული პოკერის საზოგადოება',
     heroText: 'ფორუმი, ტურნირები, ქართველების რეიტინგი და ყოველდღიური სიახლეები.',
-    heroTopPlayer: 'ქართველების #1 · ლაივ მოგება',
+    heroTopPlayer: 'ქართველების TOP 3 · ლაივ მოგება',
+    heroLiveNow: 'ახლა ლაივში',
+    heroWatch: 'ყურება',
     // nav
     home: 'მთავარი',
     strategy: 'სტრატეგია',
@@ -625,7 +627,9 @@ export const translations = {
     tagline: 'Georgian Poker Forum',
     heroTitle: 'The Georgian poker community',
     heroText: 'Forum, tournaments, Georgian player rankings and daily poker news.',
-    heroTopPlayer: "Georgia's #1 · live earnings",
+    heroTopPlayer: "Georgia's top 3 · live earnings",
+    heroLiveNow: 'Live now',
+    heroWatch: 'Watch',
     // nav
     home: 'Home',
     strategy: 'Strategy',
