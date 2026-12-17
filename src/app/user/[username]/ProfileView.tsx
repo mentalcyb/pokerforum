@@ -1,5 +1,6 @@
 'use client'
 import { useEffect, useRef, useState } from 'react'
+import { CalendarDays, Inbox, Mail, MessageSquare, Pencil } from 'lucide-react'
 import OwnerRoleControl from '@/components/OwnerRoleControl'
 import { useParams } from 'next/navigation'
 import { createClient } from '@/lib/supabase'
@@ -111,7 +112,7 @@ export default function ProfileView({ initial }: { initial?: { profile: Profile;
       <Link href="/" className="text-brand-600 text-sm hover:underline mb-4 block">← {t.home}</Link>
 
       {/* Profile card */}
-      <div className="bg-white dark:bg-gray-900 rounded-2xl border border-gray-200 dark:border-gray-800 p-6 mb-6">
+      <div className="bg-white dark:bg-gray-900 rounded-card border border-gray-200 dark:border-gray-800 p-6 mb-6">
         <div className="flex items-start gap-5">
           <PokerAvatar avatarId={profile.avatar} size={72} />
           <div className="flex-1 min-w-0">
@@ -124,8 +125,8 @@ export default function ProfileView({ initial }: { initial?: { profile: Profile;
               )}
             </div>
             <div className="flex flex-wrap gap-4 mt-2 text-sm text-gray-500 dark:text-gray-400">
-              <span>📅 {t.joinDate}: {joinDate}</span>
-              <span>📝 {posts.length} {t.postCountLabel}</span>
+              <span className="inline-flex items-center gap-1.5"><CalendarDays className="w-4 h-4" strokeWidth={1.75} aria-hidden="true" />{t.joinDate}: {joinDate}</span>
+              <span className="inline-flex items-center gap-1.5"><MessageSquare className="w-4 h-4" strokeWidth={1.75} aria-hidden="true" />{posts.length} {t.postCountLabel}</span>
             </div>
             {profile.signature && (
               <div className="mt-3 pt-3 border-t border-gray-100 dark:border-gray-800 text-sm text-gray-500 dark:text-gray-400 italic">
@@ -135,21 +136,21 @@ export default function ProfileView({ initial }: { initial?: { profile: Profile;
           </div>
           <div className="flex flex-col gap-2 flex-shrink-0">
             {isOwnProfile && (
-              <Link href="/profile" className="px-3 py-1.5 text-xs border border-gray-200 dark:border-gray-700 text-gray-600 dark:text-gray-400 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors text-center">
-                ✏️ {t.profileSettings}
+              <Link href="/profile" className="px-3 py-1.5 text-xs border border-gray-200 dark:border-gray-700 text-gray-600 dark:text-gray-400 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors text-center inline-flex items-center justify-center gap-1.5">
+                <Pencil className="w-4 h-4" strokeWidth={1.75} aria-hidden="true" /> {t.profileSettings}
               </Link>
             )}
             {canMessage && (
               <button
                 onClick={() => { setShowMsgForm(v => !v); setMsgSent(false) }}
-                className="px-3 py-1.5 text-xs bg-brand-600 hover:bg-brand-700 text-white rounded-lg transition-colors"
+                className="px-3 py-1.5 text-xs bg-brand-600 hover:bg-brand-700 text-white rounded-lg transition-colors inline-flex items-center justify-center gap-1.5"
               >
-                ✉️ {t.sendMessage}
+                <Mail className="w-4 h-4" strokeWidth={1.75} aria-hidden="true" /> {t.sendMessage}
               </button>
             )}
             {currentUserId && (
-              <Link href="/inbox" className="px-3 py-1.5 text-xs border border-brand-200 dark:border-brand-800 text-brand-600 rounded-lg hover:bg-brand-50 dark:hover:bg-brand-900/20 transition-colors text-center">
-                📬 {t.inbox}
+              <Link href="/inbox" className="px-3 py-1.5 text-xs border border-brand-200 dark:border-brand-800 text-brand-600 rounded-lg hover:bg-brand-50 dark:hover:bg-brand-900/20 transition-colors text-center inline-flex items-center justify-center gap-1.5">
+                <Inbox className="w-4 h-4" strokeWidth={1.75} aria-hidden="true" /> {t.inbox}
               </Link>
             )}
           </div>
@@ -190,7 +191,7 @@ export default function ProfileView({ initial }: { initial?: { profile: Profile;
       </div>
 
       {/* Recent posts */}
-      <div className="bg-white dark:bg-gray-900 rounded-2xl border border-gray-200 dark:border-gray-800 overflow-hidden">
+      <div className="bg-white dark:bg-gray-900 rounded-card border border-gray-200 dark:border-gray-800 overflow-hidden">
         <div className="px-5 py-4 border-b border-gray-100 dark:border-gray-800">
           <h2 className="font-semibold text-gray-900 dark:text-white text-sm">{t.recentPosts}</h2>
         </div>

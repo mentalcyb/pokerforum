@@ -25,10 +25,11 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       setLangState(urlLang)
       localStorage.setItem('lang', urlLang)
     } else if (savedLang === 'ka' || savedLang === 'en') setLangState(savedLang)
-    if (savedDark === 'true') {
-      setDark(true)
-      document.documentElement.classList.add('dark')
-    }
+    // no saved choice → follow the device (same rule as the pre-paint script in layout.tsx)
+    const wantsDark = savedDark === 'true' ||
+      (savedDark === null && window.matchMedia('(prefers-color-scheme: dark)').matches)
+    setDark(wantsDark)
+    document.documentElement.classList.toggle('dark', wantsDark)
   }, [])
 
   // Keep <html lang> in sync so browsers, screen readers and translators know the page language

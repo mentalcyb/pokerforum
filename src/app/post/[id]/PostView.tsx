@@ -1,5 +1,6 @@
 'use client'
 import { useState, useEffect, useRef } from 'react'
+import { Trash2 } from 'lucide-react'
 import { timeAgo as timeAgoText } from '@/lib/timeAgo'
 import { useParams, useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase'
@@ -314,7 +315,7 @@ export default function PostView({ initial }: { initial?: { post: Post; replies:
       <Link href="/" className="text-brand-600 text-sm hover:underline mb-4 block">← {t.home}</Link>
 
       {/* Post */}
-      <div className="bg-white dark:bg-gray-900 rounded-2xl border border-gray-200 dark:border-gray-800 p-6 mb-4">
+      <div className="bg-white dark:bg-gray-900 rounded-card border border-gray-200 dark:border-gray-800 p-6 mb-4">
         {editing ? (
           /* ── Inline edit form ── */
           <form onSubmit={saveEdit} className="space-y-3">
@@ -367,7 +368,7 @@ export default function PostView({ initial }: { initial?: { post: Post; replies:
               {canModerate && !isAuthor && (
                 <button onClick={modDeletePost}
                   className="flex items-center gap-1 px-2.5 py-1 text-xs border border-red-200 dark:border-red-800 text-red-500 rounded-lg hover:bg-red-50 dark:hover:bg-red-900/20 transition-colors">
-                  🗑️ {t.delete}
+                  <Trash2 className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" /> {t.delete}
                 </button>
               )}
               {isAuthor && (
@@ -423,7 +424,7 @@ export default function PostView({ initial }: { initial?: { post: Post; replies:
       {replies.map(r => {
         const parent = r.reply_to ? replies.find(x => x.id === r.reply_to) : null
         return (
-        <div key={r.id} id={`reply-${r.id}`} className={`bg-white dark:bg-gray-900 rounded-2xl border p-5 mb-3 transition-colors scroll-mt-24 ${flash === r.id ? 'border-brand-500 ring-2 ring-brand-500/30' : 'border-gray-200 dark:border-gray-800'}`}>
+        <div key={r.id} id={`reply-${r.id}`} className={`bg-white dark:bg-gray-900 rounded-card border p-5 mb-3 transition-colors scroll-mt-24 ${flash === r.id ? 'border-brand-500 ring-2 ring-brand-500/30' : 'border-gray-200 dark:border-gray-800'}`}>
           <div className="flex items-center gap-2 mb-3 flex-wrap">
             <Link href={`/user/${encodeURIComponent((r.profiles as any)?.username ?? '')}`}>
               <PokerAvatar avatarId={(r.profiles as any)?.avatar} size={28} className="hover:opacity-80 transition-opacity" />
@@ -434,9 +435,9 @@ export default function PostView({ initial }: { initial?: { post: Post; replies:
             <ModBadge profile={r.profiles as any} />
             <span className="text-xs text-gray-400" suppressHydrationWarning>{timeAgo(r.created_at)}</span>
             {canModerate && (
-              <button onClick={() => modDeleteReply(r.id)}
-                className="ml-auto text-xs text-red-400 hover:text-red-600 transition-colors px-2 py-0.5 rounded hover:bg-red-50 dark:hover:bg-red-900/20">
-                🗑️
+              <button onClick={() => modDeleteReply(r.id)} aria-label={t.delete} title={t.delete}
+                className="ml-auto text-red-500 hover:text-red-600 transition-colors p-1.5 rounded hover:bg-red-50 dark:hover:bg-red-900/20">
+                <Trash2 className="w-4 h-4" strokeWidth={1.75} aria-hidden="true" />
               </button>
             )}
           </div>
@@ -471,10 +472,10 @@ export default function PostView({ initial }: { initial?: { post: Post; replies:
 
       {/* Reply form */}
       {user ? (
-        <div className="bg-white dark:bg-gray-900 rounded-2xl border border-gray-200 dark:border-gray-800 p-5 mt-4">
+        <div className="bg-white dark:bg-gray-900 rounded-card border border-gray-200 dark:border-gray-800 p-5 mt-4">
           <h3 className="font-medium text-gray-900 dark:text-white text-sm mb-3">{t.reply}</h3>
           {isBanned && (
-            <div className="mb-3 px-4 py-3 rounded-lg bg-red-50 dark:bg-red-900/20 text-red-600 dark:text-red-400 text-sm">🚫 {t.bannedMessage}</div>
+            <div className="mb-3 px-4 py-3 rounded-lg bg-red-50 dark:bg-red-900/20 text-red-600 dark:text-red-400 text-sm">{t.bannedMessage}</div>
           )}
           {replyError && (
             <div className="mb-3 px-4 py-3 rounded-lg bg-red-50 dark:bg-red-900/20 text-red-600 dark:text-red-400 text-sm">{replyError}</div>
@@ -514,7 +515,7 @@ export default function PostView({ initial }: { initial?: { post: Post; replies:
           </form>
         </div>
       ) : (
-        <div className="bg-gray-50 dark:bg-gray-800/50 rounded-2xl border border-gray-200 dark:border-gray-700 p-5 mt-4 text-center">
+        <div className="bg-gray-50 dark:bg-gray-800/50 rounded-card border border-gray-200 dark:border-gray-700 p-5 mt-4 text-center">
           <Link href="/auth" className="text-brand-600 font-medium text-sm hover:underline">{t.login}</Link>
           <span className="text-gray-500 text-sm"> · </span>
           <Link href="/auth?mode=register" className="text-brand-600 font-medium text-sm hover:underline">{t.register}</Link>
