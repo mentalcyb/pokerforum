@@ -5,7 +5,7 @@
     "strict": true,
     "esModuleInterop": true,
     "skipLibCheck": true,
-    "rootDir": "src/lib",
+    "rootDir": "src",
     "outDir": ".test-build",
     "types": [
       "node"
@@ -18,6 +18,9 @@
     "src/lib/poker/__tests__/**/*.ts",
     "src/lib/timeAgo.ts",
     "src/lib/clientIp.ts",
-    "src/lib/__tests__/**/*.ts"
+    "src/lib/__tests__/**/*.ts",
+    "src/data/rankings.ts",
+    "src/data/tournaments.ts",
+    "src/data/__tests__/**/*.ts"
   ]
 }

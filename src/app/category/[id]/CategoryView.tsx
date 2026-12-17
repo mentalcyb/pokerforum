@@ -9,7 +9,7 @@ import { useApp } from '@/contexts/AppContext'
 import Link from 'next/link'
 import PokerAvatar from '@/components/PokerAvatar'
 import ErrorState from '@/components/ErrorState'
-import { flagUrl, trField } from '@/data/tournaments'
+import { flagUrl, seriesColor, trField } from '@/data/tournaments'
 import { useUpcomingTournaments } from '@/lib/useUpcomingTournaments'
 import { catName, catDesc } from '@/lib/i18n'
 
@@ -87,18 +87,6 @@ export default function CategoryView({ initial }: { initial?: { category: Catego
     <div className="flex items-center justify-center min-h-screen text-gray-400">{t.categoryNotFound}</div>
   )
 
-  const seriesColors: Record<string, string> = {
-    EPT: 'bg-red-100 dark:bg-red-900/30 text-red-700 dark:text-red-400',
-    WPT: 'bg-blue-100 dark:bg-blue-900/30 text-blue-700 dark:text-blue-400',
-    'WSOP Europe': 'bg-amber-100 dark:bg-amber-900/30 text-amber-700 dark:text-amber-400',
-    'WSOP Circuit': 'bg-amber-100 dark:bg-amber-900/30 text-amber-700 dark:text-amber-400',
-    RPT: 'bg-purple-100 dark:bg-purple-900/30 text-purple-700 dark:text-purple-400',
-    Merit: 'bg-cyan-100 dark:bg-cyan-900/30 text-cyan-700 dark:text-cyan-400',
-    APT: 'bg-green-100 dark:bg-green-900/30 text-green-700 dark:text-green-400',
-    Local: 'bg-brand-100 dark:bg-brand-900/30 text-brand-700 dark:text-brand-400',
-    PokerStars: 'bg-rose-100 dark:bg-rose-900/30 text-rose-700 dark:text-rose-400',
-    Triton: 'bg-violet-100 dark:bg-violet-900/30 text-violet-700 dark:text-violet-400',
-  }
 
   return (
     <div className="max-w-5xl mx-auto px-4 py-8">
@@ -205,7 +193,7 @@ export default function CategoryView({ initial }: { initial?: { category: Catego
             {upcoming.slice(0, 5).map(tr => (
               <div key={tr.id} className="px-4 py-3 border-b border-gray-50 dark:border-gray-800 last:border-0">
                 <div className="flex items-center gap-1.5 mb-0.5">
-                  <span className={`text-[10px] font-bold px-1.5 py-0.5 rounded-full ${seriesColors[tr.series] ?? 'bg-gray-100 dark:bg-gray-800 text-gray-500'}`}>
+                  <span className={`text-[10px] font-bold px-1.5 py-0.5 rounded-full ${seriesColor(tr.series)}`}>
                     {tr.series === 'Local' ? t.trLocal : tr.series}
                   </span>
                   {/* eslint-disable-next-line @next/next/no-img-element */}
