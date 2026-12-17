@@ -54,8 +54,11 @@ export default function NewsList({ items }: { items: NewsItem[] }) {
     try {
       const res = await fetch('/api/cron/news', { method: 'POST', headers: { Authorization: `Bearer ${token}` } })
       const json = await res.json()
-      setMessage(json.error ? json.error : t.newsRefreshResult(json.added ?? 0))
-      if (json.added > 0) setTimeout(() => window.location.reload(), 1200)
+      setMessage(json.error ? json.error : [
+        t.newsRefreshResult(json.added ?? 0),
+        json.photos ? t.newsPhotosResult(json.photos.found, json.photos.blocked, json.photos.none) : '',
+      ].filter(Boolean).join(' · '))
+      if (json.added > 0 || json.photos?.found > 0) setTimeout(() => window.location.reload(), 2500)
     } catch {
       setMessage(t.networkError)
     } finally {
