@@ -1,5 +1,6 @@
 'use client'
 import { useEffect, useState } from 'react'
+import { MessageCircle } from 'lucide-react'
 import Link from 'next/link'
 import { useApp } from '@/contexts/AppContext'
 import { createClient } from '@/lib/supabase'
@@ -52,7 +53,7 @@ export default function NewsList({ items }: { items: NewsItem[] }) {
     try {
       const res = await fetch('/api/cron/news', { method: 'POST', headers: { Authorization: `Bearer ${token}` } })
       const json = await res.json()
-      setMessage(json.error ? `⚠️ ${json.error}` : t.newsRefreshResult(json.added ?? 0))
+      setMessage(json.error ? json.error : t.newsRefreshResult(json.added ?? 0))
       if (json.added > 0) setTimeout(() => window.location.reload(), 1200)
     } catch {
       setMessage(t.networkError)
@@ -77,7 +78,7 @@ export default function NewsList({ items }: { items: NewsItem[] }) {
         <div className="mb-4 flex flex-wrap items-center gap-3 p-3 rounded-xl border border-amber-200 dark:border-amber-800 bg-amber-50 dark:bg-amber-900/10">
           <button onClick={refresh} disabled={refreshing}
             className="px-3 py-1.5 text-sm font-semibold rounded-lg bg-amber-500 hover:bg-amber-600 text-white disabled:opacity-60">
-            {refreshing ? t.loading : `🔄 ${t.newsRefresh}`}
+            {refreshing ? t.loading : t.newsRefresh}
           </button>
           <span className="text-xs text-amber-800 dark:text-amber-300">{message ?? t.newsAdminHint}</span>
         </div>
@@ -107,7 +108,7 @@ export default function NewsList({ items }: { items: NewsItem[] }) {
                   {t.newsReadMore} →
                 </Link>
                 <Link href={discussHref(item, lang)} className="font-medium text-gray-600 dark:text-gray-300 hover:text-brand-600">
-                  💬 {t.newsDiscuss}
+                  <MessageCircle className="inline w-4 h-4 -mt-0.5 mr-1" strokeWidth={1.75} aria-hidden="true" />{t.newsDiscuss}
                 </Link>
               </div>
             </article>

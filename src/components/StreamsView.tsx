@@ -1,5 +1,6 @@
 'use client'
 import { useEffect, useState } from 'react'
+import { Eye, Tv, Video } from 'lucide-react'
 import Link from 'next/link'
 import { useApp } from '@/contexts/AppContext'
 import { createClient } from '@/lib/supabase'
@@ -82,7 +83,7 @@ export default function StreamsView({ streams }: { streams: Streamer[] }) {
         body: JSON.stringify({ platform, input }),
       })
       const json = await res.json()
-      if (!res.ok) setMsg(json.error === 'invalid' ? t.streamsInvalid : `⚠️ ${json.error}`)
+      if (!res.ok) setMsg(json.error === 'invalid' ? t.streamsInvalid : json.error)
       else { setMsg(json.approved ? t.streamsSavedApproved : t.streamsSavedPending); setInput(''); loadMine(token); if (isAdmin) loadAll(token) }
     } catch { setMsg(t.networkError) } finally { setSaving(false) }
   }
@@ -124,7 +125,7 @@ export default function StreamsView({ streams }: { streams: Streamer[] }) {
   return (
     <div>
       <div className="flex items-center gap-3 mb-6">
-        <div className="w-10 h-10 bg-brand-600 rounded-xl flex items-center justify-center text-white text-xl">📺</div>
+        <div className="w-10 h-10 bg-brand-600 rounded-xl flex items-center justify-center text-white"><Tv className="w-5 h-5" strokeWidth={1.75} aria-hidden="true" /></div>
         <div>
           <h1 className="text-xl font-bold text-gray-900 dark:text-white">{t.streamsTitle}</h1>
           <p className="text-sm text-gray-500 dark:text-gray-400">{t.streamsSubtitle}</p>
@@ -135,7 +136,7 @@ export default function StreamsView({ streams }: { streams: Streamer[] }) {
         <div className="mb-4 p-3 rounded-xl border border-amber-200 dark:border-amber-800 bg-amber-50 dark:bg-amber-900/10">
           <button onClick={checkNow} disabled={checking}
             className="px-3 py-1.5 text-sm font-semibold rounded-lg bg-amber-500 hover:bg-amber-600 text-white disabled:opacity-60">
-            {checking ? t.loading : `🔄 ${t.streamsCheckNow}`}
+            {checking ? t.loading : t.streamsCheckNow}
           </button>
           {report && <pre className="mt-2 text-[11px] whitespace-pre-wrap break-all text-amber-900 dark:text-amber-200">{report}</pre>}
         </div>
@@ -175,7 +176,7 @@ export default function StreamsView({ streams }: { streams: Streamer[] }) {
               </div>
             </div>
           )}
-          <h2 className="font-semibold text-gray-900 dark:text-white mb-3">🔴 {t.streamsLiveNow} ({live.length})</h2>
+          <h2 className="font-semibold text-gray-900 dark:text-white mb-3"><span className="inline-block w-2 h-2 rounded-full bg-red-500 mr-2 align-middle" aria-hidden="true" />{t.streamsLiveNow} ({live.length})</h2>
           <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
             {live.map(s => (
               <button key={s.id} onClick={() => { setSelected(s); window.scrollTo({ top: 0, behavior: 'smooth' }) }}
@@ -184,7 +185,7 @@ export default function StreamsView({ streams }: { streams: Streamer[] }) {
                   {s.thumbnail && (/* eslint-disable-next-line @next/next/no-img-element */
                     <img src={s.thumbnail} alt="" className="w-full h-full object-cover" loading="lazy" />)}
                   <span className="absolute top-2 left-2 text-[11px] font-bold px-2 py-0.5 rounded bg-red-600 text-white">● LIVE</span>
-                  {s.viewers != null && <span className="absolute bottom-2 left-2 text-[11px] px-2 py-0.5 rounded bg-black/70 text-white">👁 {s.viewers.toLocaleString()}</span>}
+                  {s.viewers != null && <span className="absolute bottom-2 left-2 text-[11px] px-2 py-0.5 rounded bg-black/70 text-white"><Eye className="inline w-3 h-3 -mt-0.5 mr-1" strokeWidth={1.75} aria-hidden="true" />{s.viewers.toLocaleString()}</span>}
                 </div>
                 <div className="p-3 flex gap-3">
                   <PokerAvatar avatarId={s.profiles?.avatar ?? 'spade'} size={36} />
@@ -202,7 +203,7 @@ export default function StreamsView({ streams }: { streams: Streamer[] }) {
         </div>
       ) : (
         <div className="mb-8 p-8 text-center bg-white dark:bg-gray-900 rounded-2xl border border-gray-200 dark:border-gray-800">
-          <div className="text-3xl mb-2">📺</div>
+          <Tv className="w-8 h-8 mx-auto mb-2 text-gray-300 dark:text-gray-600" strokeWidth={1.5} aria-hidden="true" />
           <div className="font-semibold text-gray-900 dark:text-white">{t.streamsNoneLive}</div>
           <div className="text-sm text-gray-500 mt-1">{t.streamsNoneLiveHint}</div>
         </div>
@@ -237,7 +238,7 @@ export default function StreamsView({ streams }: { streams: Streamer[] }) {
         {/* Add your channel */}
         <div>
           <div className="bg-white dark:bg-gray-900 rounded-2xl border border-gray-200 dark:border-gray-800 p-5">
-            <h2 className="font-semibold text-gray-900 dark:text-white">🎥 {t.streamsAddTitle}</h2>
+            <h2 className="font-semibold text-gray-900 dark:text-white"><Video className="inline w-4 h-4 -mt-0.5 mr-1.5 text-brand-600 dark:text-brand-400" strokeWidth={1.75} aria-hidden="true" />{t.streamsAddTitle}</h2>
             <p className="text-xs text-gray-500 mt-1 mb-4">{t.streamsAddHint}</p>
             {!token ? (
               <Link href="/auth?mode=login" className="block text-center py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-sm font-semibold">{t.streamsLoginToAdd}</Link>
@@ -249,7 +250,7 @@ export default function StreamsView({ streams }: { streams: Streamer[] }) {
                       <div key={c.id} className="flex items-center gap-2 text-sm">
                         <span className={`text-[10px] font-bold px-1.5 py-0.5 rounded-full ${PLATFORM_BADGE[c.platform]}`}>{PLATFORM_LABEL[c.platform]}</span>
                         <span className="truncate flex-1 text-gray-800 dark:text-gray-200">{c.channel}</span>
-                        <span className={`text-[11px] ${c.approved ? 'text-green-600' : 'text-amber-600'}`}>{c.approved ? `✓ ${t.streamsApproved}` : `⏳ ${t.streamsWaiting}`}</span>
+                        <span className={`text-[11px] ${c.approved ? 'text-green-600' : 'text-amber-600'}`}>{c.approved ? `✓ ${t.streamsApproved}` : `${t.streamsWaiting}`}</span>
                         <button onClick={() => remove(c.platform)} className="text-xs text-red-500 hover:underline">✕</button>
                       </div>
                     ))}

@@ -1,5 +1,6 @@
 'use client'
 import { useState, useEffect } from 'react'
+import { CalendarDays, CheckCircle2, MapPin, Search, Ticket } from 'lucide-react'
 import { type Tournament, flagUrl, trField } from '@/data/tournaments'
 import { useUpcomingTournaments } from '@/lib/useUpcomingTournaments'
 import { createClient } from '@/lib/supabase'
@@ -33,7 +34,7 @@ function TournamentCard({ t }: { t: Tournament }) {
             </span>
             {t.country === 'GE' && (
               <span className="text-xs font-bold px-2 py-0.5 rounded-full bg-brand-600 text-white">
-                🏠 {tr.trLocal}
+                {tr.trLocal}
               </span>
             )}
           </div>
@@ -45,16 +46,16 @@ function TournamentCard({ t }: { t: Tournament }) {
 
       <div className="space-y-1.5 mb-4">
         <div className="flex items-center gap-2 text-sm text-gray-600 dark:text-gray-400">
-          <span className="text-gray-400">📍</span>
+          <MapPin className="w-4 h-4 text-gray-400 shrink-0" strokeWidth={1.75} aria-hidden="true" />
           <span>{trField(t, 'location', lang)}</span>
         </div>
         <div className="flex items-center gap-2 text-sm text-gray-600 dark:text-gray-400">
-          <span className="text-gray-400">📅</span>
+          <CalendarDays className="w-4 h-4 text-gray-400 shrink-0" strokeWidth={1.75} aria-hidden="true" />
           <span>{trField(t, 'dates', lang)}</span>
         </div>
         <div className="flex items-center gap-4 text-sm">
           <div className="flex items-center gap-2">
-            <span className="text-gray-400">🎟</span>
+            <Ticket className="w-4 h-4 text-gray-400 shrink-0" strokeWidth={1.75} aria-hidden="true" />
             <span className="font-semibold text-gray-900 dark:text-white">{t.buyin}</span>
           </div>
           {t.guarantee && (
@@ -137,7 +138,7 @@ function SubmitModal({ onClose }: { onClose: () => void }) {
 
         {done ? (
           <div className="px-6 py-10 text-center">
-            <div className="text-4xl mb-3">✅</div>
+            <CheckCircle2 className="w-10 h-10 mx-auto mb-3 text-brand-600 dark:text-brand-400" strokeWidth={1.5} aria-hidden="true" />
             <h3 className="font-bold text-gray-900 dark:text-white mb-1">{t.trThanks}</h3>
             <p className="text-sm text-gray-500 dark:text-gray-400 mb-5">{t.trWillReview}</p>
             <button onClick={onClose} className="px-5 py-2 bg-brand-600 hover:bg-brand-700 text-white text-sm font-semibold rounded-xl transition-colors">{t.trClose}</button>
@@ -230,7 +231,7 @@ export default function TournamentsPage() {
         <div className="flex items-start justify-between gap-4 flex-wrap">
           <div>
             <div className="flex items-center gap-3 mb-2">
-              <div className="w-10 h-10 bg-brand-600 rounded-xl flex items-center justify-center text-white text-xl">🏆</div>
+              <div className="w-10 h-10 bg-brand-600 rounded-xl flex items-center justify-center text-white"><CalendarDays className="w-5 h-5" strokeWidth={1.75} aria-hidden="true" /></div>
               <div>
                 <h1 className="text-xl font-bold text-gray-900 dark:text-white">{tr.trTitle}</h1>
                 <p className="text-sm text-gray-500 dark:text-gray-400">{tr.trSubtitle}</p>
@@ -285,7 +286,7 @@ export default function TournamentsPage() {
       {/* Grid */}
       {filtered.length === 0 ? (
         <div className="text-center py-16 text-gray-400">
-          <div className="text-4xl mb-3">🔍</div>
+          <Search className="w-10 h-10 mx-auto mb-3 text-gray-300 dark:text-gray-600" strokeWidth={1.5} aria-hidden="true" />
           <p>{tr.trNoMatch}</p>
         </div>
       ) : (

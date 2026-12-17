@@ -166,7 +166,7 @@ export default function InboxPage() {
       <Link href="/" className="text-brand-600 text-sm hover:underline mb-4 block">← {t.home}</Link>
 
       <div className="flex items-center gap-3 mb-6">
-        <h1 className="text-xl font-bold text-gray-900 dark:text-white">📬 {t.inbox}</h1>
+        <h1 className="text-xl font-bold text-gray-900 dark:text-white">{t.inbox}</h1>
         {totalUnread > 0 && (
           <span className="px-2 py-0.5 text-xs font-bold bg-brand-600 text-white rounded-full">{totalUnread}</span>
         )}
