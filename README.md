@@ -72,7 +72,7 @@ npm run dev                  # http://localhost:3000
 | `SUPABASE_SERVICE_ROLE_KEY` | server only | privileged access for API routes |
 | `OWNER_EMAIL` | server only | the site owner's account (owner-only tools) |
 | `OPENROUTER_API_KEY` | server only | AI features |
-| `NEWS_MODEL`, `CONCIERGE_MODEL` | server only | optional model overrides |
+| `NEWS_MODEL`, `CONCIERGE_MODEL`, `ANALYZER_MODEL` | server only | optional first-choice model; falls back to the list in `src/lib/ai.ts` |
 | `CRON_SECRET` | server only | authenticates the Vercel cron |
 | `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID` | server only | team notifications for concierge chats |
 
