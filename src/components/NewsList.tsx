@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { useApp } from '@/contexts/AppContext'
 import { createClient } from '@/lib/supabase'
 import type { NewsItem } from '@/lib/news'
+import NewsImage from '@/components/NewsImage'
 
 const SOURCE_COLORS: Record<string, string> = {
   PokerNews: 'bg-red-100 dark:bg-red-900/30 text-red-700 dark:text-red-300',
@@ -84,37 +85,70 @@ export default function NewsList({ items }: { items: NewsItem[] }) {
         </div>
       )}
 
-      {list.length > 0 && (
-        <div className="space-y-3">
-          {list.map(item => (
-            <article key={item.id} className="bg-white dark:bg-gray-900 rounded-2xl border border-gray-200 dark:border-gray-800 p-5">
-              <div className="flex items-center gap-2 mb-1.5 text-xs">
-                <span className={`font-bold px-2 py-0.5 rounded-full ${SOURCE_COLORS[item.source] ?? 'bg-gray-100 dark:bg-gray-800 text-gray-600'}`}>{item.source}</span>
-                <time dateTime={item.published_at} className="text-gray-400">{newsDate(item.published_at, lang, t.months)}</time>
-                {isAdmin && (
-                  <button onClick={() => hide(item.id)} className="ml-auto text-red-500 hover:underline">{t.newsHide}</button>
-                )}
-              </div>
-              <h2 className="font-semibold text-gray-900 dark:text-white leading-snug">
-                <Link href={`/news/${item.id}`} className="hover:text-brand-600">
-                  {lang === 'ka' ? item.title_ka : item.title_en}
-                </Link>
-              </h2>
-              <p className="text-sm text-gray-600 dark:text-gray-400 mt-1.5 leading-relaxed">
-                {lang === 'ka' ? item.summary_ka : item.summary_en}
-              </p>
-              <div className="flex flex-wrap items-center gap-4 mt-3 text-sm">
-                <Link href={`/news/${item.id}`} className="font-medium text-brand-600 hover:underline">
-                  {t.newsReadMore} →
-                </Link>
-                <Link href={discussHref(item, lang)} className="font-medium text-gray-600 dark:text-gray-300 hover:text-brand-600">
-                  <MessageCircle className="inline w-4 h-4 -mt-0.5 mr-1" strokeWidth={1.75} aria-hidden="true" />{t.newsDiscuss}
-                </Link>
+      {list.length > 0 && (() => {
+        const [lead, ...rest] = list
+        const title = (it: NewsItem) => lang === 'ka' ? it.title_ka : it.title_en
+        const summary = (it: NewsItem) => lang === 'ka' ? it.summary_ka : it.summary_en
+        const date = (it: NewsItem) => (
+          <time dateTime={it.published_at} className="absolute left-0 bottom-3 pl-3 pr-4 py-1 bg-white/95 dark:bg-gray-950/90 text-brand-700 dark:text-brand-300 text-xs font-semibold [clip-path:polygon(0_0,100%_0,calc(100%-10px)_100%,0_100%)]">
+            {newsDate(it.published_at, lang, t.months)}
+          </time>
+        )
+        const adminHide = (it: NewsItem) => isAdmin && (
+          <button onClick={() => hide(it.id)} className="text-xs text-red-500 hover:underline">{t.newsHide}</button>
+        )
+        return (
+          <div className="space-y-8">
+            {/* lead story: big photo beside the headline */}
+            <article className="group grid md:grid-cols-2 gap-5 md:gap-7 items-center">
+              <Link href={`/news/${lead.id}`} className="relative block rounded-card overflow-hidden" tabIndex={-1} aria-hidden="true">
+                <NewsImage src={lead.image_url} title={lead.title_en} source={lead.source} priority
+                  className="aspect-[16/10] group-hover:scale-[1.02] transition-transform duration-300" />
+                {date(lead)}
+              </Link>
+              <div>
+                <div className="flex items-center gap-2 mb-2 text-xs">
+                  <span className={`font-bold px-2 py-0.5 rounded-full ${SOURCE_COLORS[lead.source] ?? 'bg-gray-100 dark:bg-gray-800 text-gray-600'}`}>{lead.source}</span>
+                  <span className="ml-auto">{adminHide(lead)}</span>
+                </div>
+                <h2 className="text-2xl sm:text-[28px] font-bold leading-tight tracking-tight text-gray-900 dark:text-white">
+                  <Link href={`/news/${lead.id}`} className="hover:text-brand-600 dark:hover:text-brand-400">{title(lead)}</Link>
+                </h2>
+                <p className="mt-3 text-gray-600 dark:text-gray-400 leading-relaxed line-clamp-4">{summary(lead)}</p>
+                <div className="flex flex-wrap items-center gap-4 mt-4 text-sm">
+                  <Link href={`/news/${lead.id}`} className="font-semibold text-brand-600 dark:text-brand-400 hover:underline">{t.newsReadMore} →</Link>
+                  <Link href={discussHref(lead, lang)} className="font-medium text-gray-600 dark:text-gray-300 hover:text-brand-600">
+                    <MessageCircle className="inline w-4 h-4 -mt-0.5 mr-1" strokeWidth={1.75} aria-hidden="true" />{t.newsDiscuss}
+                  </Link>
+                </div>
               </div>
             </article>
-          ))}
-        </div>
-      )}
+
+            {/* the rest: photo cards */}
+            {rest.length > 0 && (
+              <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-x-6 gap-y-8">
+                {rest.map(item => (
+                  <article key={item.id} className="group flex flex-col">
+                    <Link href={`/news/${item.id}`} className="relative block rounded-card overflow-hidden" tabIndex={-1} aria-hidden="true">
+                      <NewsImage src={item.image_url} title={item.title_en} source={item.source}
+                        className="aspect-[16/9] group-hover:scale-[1.03] transition-transform duration-300" />
+                      {date(item)}
+                    </Link>
+                    <div className="mt-3 flex items-center gap-2 text-[11px]">
+                      <span className="font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wide">{item.source}</span>
+                      <span className="ml-auto">{adminHide(item)}</span>
+                    </div>
+                    <h3 className="mt-1 text-[17px] font-semibold leading-snug text-gray-900 dark:text-white line-clamp-3">
+                      <Link href={`/news/${item.id}`} className="hover:text-brand-600 dark:hover:text-brand-400">{title(item)}</Link>
+                    </h3>
+                    <p className="mt-1.5 text-sm text-gray-600 dark:text-gray-400 leading-relaxed line-clamp-2">{summary(item)}</p>
+                  </article>
+                ))}
+              </div>
+            )}
+          </div>
+        )
+      })()}
 
     </div>
   )

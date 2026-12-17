@@ -2,6 +2,7 @@
 // Georgian (and English) with an AI model, store them in news_items.
 // Server-only (uses the service-role key and the OpenRouter key).
 import { createAdminClient } from '@/lib/supabase-admin'
+import { pageImage, rssImage } from '@/lib/newsImages'
 
 export type NewsItem = {
   id: number
@@ -14,6 +15,8 @@ export type NewsItem = {
   published_at: string
   /** full Georgian article written by us (null until generated) */
   body_ka?: string | null
+  /** the source's own preview photo (shown from the source, credited); '' = none, null = not checked */
+  image_url?: string | null
 }
 
 /** Feeds verified to be valid RSS with fresh poker news. */
@@ -28,7 +31,7 @@ const MAX_AGE_HOURS = 72
 // Good Georgian at low cost; override with the NEWS_MODEL env variable if needed.
 const DEFAULT_MODEL = 'google/gemini-2.5-flash'
 
-type FeedItem = { source: string; title: string; link: string; description: string; published: Date }
+type FeedItem = { source: string; title: string; link: string; description: string; published: Date; image: string | null }
 
 // ── RSS parsing (small and dependency-free; feeds are plain RSS 2.0) ─────────
 
@@ -60,7 +63,7 @@ export function parseRss(xml: string, source: string): FeedItem[] {
     const published = new Date(decodeEntities(tag(raw, 'pubDate')).trim())
     const description = stripHtml(tag(raw, 'description') || tag(raw, 'content:encoded')).slice(0, 700)
     if (!title || !/^https?:\/\//.test(link) || isNaN(published.getTime())) continue
-    items.push({ source, title, link, description, published })
+    items.push({ source, title, link, description, published, image: rssImage(raw) })
   }
   return items
 }
@@ -145,23 +148,22 @@ async function summarize(items: FeedItem[]): Promise<Summary[]> {
 
 // ── full articles ──────────────────────────────────────────────────────────
 
-/** Main text of an article page: the paragraphs, without menus/scripts. Empty if unavailable. */
-async function fetchArticleText(url: string): Promise<string> {
+const PAGE_HEADERS = { 'User-Agent': 'Mozilla/5.0 (compatible; pokerforum.ge news bot; +https://pokerforum.ge/news)' }
+
+/** An article page: its main text (paragraphs, no menus/scripts) and its preview photo. */
+async function fetchArticle(url: string): Promise<{ text: string; image: string | null }> {
   try {
-    const res = await fetch(url, {
-      headers: { 'User-Agent': 'Mozilla/5.0 (compatible; pokerforum.ge news bot; +https://pokerforum.ge/news)' },
-      cache: 'no-store',
-      signal: AbortSignal.timeout(10000),
-    })
-    if (!res.ok) return ''
-    const html = (await res.text())
-      .replace(/<(script|style|noscript|nav|header|footer|aside|form|figure)[\s\S]*?<\/\1>/gi, ' ')
+    const res = await fetch(url, { headers: PAGE_HEADERS, cache: 'no-store', signal: AbortSignal.timeout(10000) })
+    if (!res.ok) return { text: '', image: null }
+    const full = await res.text()
+    const image = pageImage(full.slice(0, 200_000), url)
+    const html = full.replace(/<(script|style|noscript|nav|header|footer|aside|form|figure)[\s\S]*?<\/\1>/gi, ' ')
     const paragraphs = Array.from(html.matchAll(/<p[\s>][\s\S]*?<\/p>/gi))
       .map(m => stripHtml(m[0]))
       .filter(p => p.length > 40 && !/cookie|subscribe|newsletter|all rights reserved|18\+|gamble responsibly/i.test(p))
-    return paragraphs.join('\n').slice(0, 9000)
+    return { text: paragraphs.join('\n').slice(0, 9000), image }
   } catch {
-    return ''
+    return { text: '', image: null }
   }
 }
 
@@ -182,8 +184,8 @@ Rules:
 
 Reply with ONLY the article text, paragraphs separated by a blank line.`
 
-async function writeArticle(item: NewsItem): Promise<string> {
-  const source = await fetchArticleText(item.source_url)
+async function writeArticle(item: NewsItem): Promise<{ body: string; image: string | null }> {
+  const { text: source, image } = await fetchArticle(item.source_url)
   const input = [
     `Headline: ${item.title_en}`,
     `Short summary: ${item.summary_en}`,
@@ -191,7 +193,8 @@ async function writeArticle(item: NewsItem): Promise<string> {
   ].join('\n\n')
   const text = (await chat(ARTICLE_PROMPT, input, 50000)).trim()
   // drop accidental markdown and keep it reasonably sized
-  return text.replace(/^#+\s.*$/gm, '').replace(/\*\*/g, '').replace(/\n{3,}/g, '\n\n').trim().slice(0, 6000)
+  const body = text.replace(/^#+\s.*$/gm, '').replace(/\*\*/g, '').replace(/\n{3,}/g, '\n\n').trim().slice(0, 6000)
+  return { body, image }
 }
 
 /**
@@ -201,9 +204,13 @@ async function writeArticle(item: NewsItem): Promise<string> {
 export async function ensureArticle(item: NewsItem): Promise<string | null> {
   if (item.body_ka) return item.body_ka
   try {
-    const body = await writeArticle(item)
+    const { body, image } = await writeArticle(item)
     if (body.length < 80) return null
-    const { error } = await createAdminClient().from('news_items').update({ body_ka: body }).eq('id', item.id)
+    const update: Record<string, string> = { body_ka: body }
+    if (!item.image_url && image) update.image_url = image
+    let { error } = await createAdminClient().from('news_items').update(update).eq('id', item.id)
+    // before supabase/news_images.sql: save the article without the photo
+    if (error && update.image_url) ({ error } = await createAdminClient().from('news_items').update({ body_ka: body }).eq('id', item.id))
     if (error) console.warn('[news] could not save article:', error.message)
     return body
   } catch (e) {
@@ -219,7 +226,7 @@ export async function ensureArticle(item: NewsItem): Promise<string | null> {
 export async function backfillArticles(limit = 12, budgetMs = 25000): Promise<number> {
   const { data, error } = await createAdminClient()
     .from('news_items')
-    .select('id, source, source_url, title_en, title_ka, summary_ka, summary_en, published_at, body_ka')
+    .select('*')
     .eq('hidden', false).is('body_ka', null)
     .order('published_at', { ascending: false }).limit(limit)
   if (error || !data?.length) return 0
@@ -227,6 +234,29 @@ export async function backfillArticles(limit = 12, budgetMs = 25000): Promise<nu
   const writing = Promise.all((data as NewsItem[]).map(async it => { if (await ensureArticle(it)) done++ }))
   await Promise.race([writing, new Promise(r => setTimeout(r, budgetMs))])
   return done
+}
+
+/**
+ * Look up preview photos for stories that don't have one yet (cheap: one page fetch each).
+ * Stores '' when the source has no picture, so it isn't fetched again.
+ */
+export async function backfillImages(limit = 30, budgetMs = 12000): Promise<number> {
+  const admin = createAdminClient()
+  const { data, error } = await admin.from('news_items').select('id, source_url')
+    .is('image_url', null).eq('hidden', false).order('published_at', { ascending: false }).limit(limit)
+  if (error || !data?.length) return 0 // column missing (news_images.sql not run) or nothing to do
+  let found = 0
+  const work = Promise.all(data.map(async (row: { id: number; source_url: string }) => {
+    try {
+      const res = await fetch(row.source_url, { headers: PAGE_HEADERS, cache: 'no-store', signal: AbortSignal.timeout(8000) })
+      const image = res.ok ? pageImage((await res.text()).slice(0, 200_000), row.source_url) : null
+      if (!res.ok && res.status >= 500) return // try again next run
+      await admin.from('news_items').update({ image_url: image ?? '' }).eq('id', row.id)
+      if (image) found++
+    } catch { /* network: try again next run */ }
+  }))
+  await Promise.race([work, new Promise(r => setTimeout(r, budgetMs))])
+  return found
 }
 
 // ── one run ────────────────────────────────────────────────────────────────
@@ -271,14 +301,21 @@ export async function updateNews(now = new Date()): Promise<NewsRunResult> {
         summary_ka: s.summary_ka.trim().slice(0, 1200),
         summary_en: (s.summary_en || it.description).trim().slice(0, 800),
         published_at: it.published.toISOString(),
+        ...(it.image ? { image_url: it.image } : {}),
       }
     })
 
   if (rows.length) {
-    const { data: inserted, error } = await admin
+    let { data: inserted, error } = await admin
       .from('news_items')
       .upsert(rows, { onConflict: 'source_url', ignoreDuplicates: true })
-      .select('id, source, source_url, title_en, title_ka, summary_ka, summary_en, published_at')
+      .select('*')
+    if (error && rows.some(r => 'image_url' in r)) {
+      // before supabase/news_images.sql: store the stories without photos
+      const plain = rows.map(({ image_url: _drop, ...r }: Record<string, unknown>) => r)
+      ;({ data: inserted, error } = await admin.from('news_items')
+        .upsert(plain, { onConflict: 'source_url', ignoreDuplicates: true }).select('*'))
+    }
     if (error) return { fetched: all.length, candidates: candidates.length, added: 0, skipped: 0, error: error.message }
     // Write the full articles in parallel, but don't hold the run longer than ~30s;
     // any that aren't ready are written when someone first opens them.

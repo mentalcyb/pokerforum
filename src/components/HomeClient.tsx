@@ -1,5 +1,6 @@
 'use client'
 import { useEffect, useRef, useState } from 'react'
+import NewsImage from '@/components/NewsImage'
 import { Clock, Eye, Plus, Spade, Sparkles, Trophy, User } from 'lucide-react'
 import CategoryIcon from '@/components/CategoryIcon'
 import { timeAgo as timeAgoText } from '@/lib/timeAgo'
@@ -125,10 +126,12 @@ export default function HomePage() {
       setPosts((ps as any) || [])
       fetch('/api/streams/live').then(r => r.json()).then(j => setLiveStreams(j.live ?? [])).catch(() => {})
       // latest news (optional: the table may not exist yet)
-      supabase.from('news_items')
-        .select('id, source, source_url, title_en, title_ka, summary_ka, summary_en, published_at')
+      const newsQuery = (fields: string) => supabase.from('news_items').select(fields)
         .order('published_at', { ascending: false }).limit(4)
-        .then(({ data }) => setNews((data as NewsItem[]) ?? []))
+      const NEWS_FIELDS = 'id, source, source_url, title_en, title_ka, summary_ka, summary_en, published_at'
+      newsQuery(`${NEWS_FIELDS}, image_url`)
+        .then(r => r.error ? newsQuery(NEWS_FIELDS) : r) // before supabase/news_images.sql
+        .then(({ data }) => setNews((data as unknown as NewsItem[]) ?? []))
       await loadStats()
     } catch (e) {
       console.error('[home] failed to load forum data:', e)
@@ -256,9 +259,13 @@ export default function HomePage() {
                 <Link href="/news" className="text-xs font-semibold text-brand-600 hover:underline">{t.newsAll}</Link>
               </div>
               {news.map(item => (
-                <Link key={item.id} href={`/news/${item.id}`} className="block px-5 py-3.5 border-b border-gray-50 dark:border-gray-800 last:border-0 hover:bg-gray-50 dark:hover:bg-gray-800/60 transition-colors">
-                  <div className="text-[11px] text-gray-400 mb-0.5">{item.source} · {newsDate(item.published_at, lang, t.months)}</div>
-                  <div className="text-sm font-medium text-gray-900 dark:text-white leading-snug">{lang === 'ka' ? item.title_ka : item.title_en}</div>
+                <Link key={item.id} href={`/news/${item.id}`} className="flex items-center gap-4 px-5 py-3.5 border-b border-gray-50 dark:border-gray-800 last:border-0 hover:bg-gray-50 dark:hover:bg-gray-800/60 transition-colors">
+                  <NewsImage src={item.image_url} title={item.title_en} source={item.source} credit={false}
+                    className="w-24 h-16 sm:w-28 sm:h-[72px] shrink-0 rounded-lg" />
+                  <div className="min-w-0">
+                    <div className="text-[11px] text-gray-500 dark:text-gray-400 mb-0.5">{item.source} · {newsDate(item.published_at, lang, t.months)}</div>
+                    <div className="text-sm font-medium text-gray-900 dark:text-white leading-snug line-clamp-2">{lang === 'ka' ? item.title_ka : item.title_en}</div>
+                  </div>
                 </Link>
               ))}
             </div>

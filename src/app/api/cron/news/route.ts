@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { revalidatePath } from 'next/cache'
-import { updateNews, backfillArticles } from '@/lib/news'
+import { updateNews, backfillArticles, backfillImages } from '@/lib/news'
 import { isAdminRequest } from '@/lib/adminAuth'
 
 export const dynamic = 'force-dynamic'
@@ -21,8 +21,12 @@ async function handle(req: NextRequest) {
   }
   const started = Date.now()
   const result = await updateNews()
-  if (result.added > 0) {
+  // preview photos for stories that don't have one yet (quick: one page fetch each)
+  let photos = 0
+  try { photos = await backfillImages(30, 12000) } catch (e) { console.warn('[news] photos failed:', e) }
+  if (result.added > 0 || photos > 0) {
     revalidatePath('/news')
+    revalidatePath('/')
   }
   // use the remaining time to write full articles for older stories that don't have one yet
   let articles = 0
@@ -30,8 +34,8 @@ async function handle(req: NextRequest) {
   if (left > 10000) {
     try { articles = await backfillArticles(12, left - 5000) } catch (e) { console.warn('[news] backfill failed:', e) }
   }
-  console.log('[news] run:', result, 'articles:', articles)
-  return NextResponse.json({ ...result, articles }, { status: result.error ? 500 : 200 })
+  console.log('[news] run:', result, 'photos:', photos, 'articles:', articles)
+  return NextResponse.json({ ...result, photos, articles }, { status: result.error ? 500 : 200 })
 }
 
 export const GET = handle

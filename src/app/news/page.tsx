@@ -27,16 +27,17 @@ export const metadata: Metadata = {
   },
 }
 
+const LIST_FIELDS = 'id, source, source_url, title_en, title_ka, summary_ka, summary_en, published_at'
+
 async function loadNews(): Promise<NewsItem[]> {
   try {
-    const { data, error } = await createAdminClient()
-      .from('news_items')
-      .select('id, source, source_url, title_en, title_ka, summary_ka, summary_en, published_at')
-      .eq('hidden', false)
-      .order('published_at', { ascending: false })
-      .limit(60)
+    const query = (fields: string) => createAdminClient()
+      .from('news_items').select(fields)
+      .eq('hidden', false).order('published_at', { ascending: false }).limit(60)
+    let { data, error } = await query(`${LIST_FIELDS}, image_url`)
+    if (error) ({ data, error } = await query(LIST_FIELDS)) // before supabase/news_images.sql
     if (error) throw error
-    return (data ?? []) as NewsItem[]
+    return (data ?? []) as unknown as NewsItem[]
   } catch (e) {
     // table not created yet (supabase/news.sql) — show the empty state
     console.warn('[news] load failed:', e)
@@ -59,7 +60,7 @@ export default async function NewsPage() {
     }
   }
   return (
-    <div className="max-w-3xl mx-auto px-4 py-8">
+    <div className="max-w-6xl mx-auto px-4 py-8">
       <NewsHeader />
       <NewsList items={items} />
     </div>
