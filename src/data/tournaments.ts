@@ -208,3 +208,20 @@ export function trField(t: Tournament, field: 'location' | 'dates' | 'notes', la
 export function flagUrl(t: Tournament): string {
   return `https://flagcdn.com/w20/${t.country}.png`
 }
+
+/** Badge colours per series (tournament lists on home, category and tournaments pages). */
+export function seriesColor(series: string) {
+  const map: Record<string, string> = {
+    EPT: 'bg-red-100 dark:bg-red-900/30 text-red-700 dark:text-red-400',
+    WPT: 'bg-blue-100 dark:bg-blue-900/30 text-blue-700 dark:text-blue-400',
+    'WSOP Europe': 'bg-amber-100 dark:bg-amber-900/30 text-amber-700 dark:text-amber-400',
+    'WSOP Circuit': 'bg-amber-100 dark:bg-amber-900/30 text-amber-700 dark:text-amber-400',
+    RPT: 'bg-purple-100 dark:bg-purple-900/30 text-purple-700 dark:text-purple-400',
+    Merit: 'bg-cyan-100 dark:bg-cyan-900/30 text-cyan-700 dark:text-cyan-400',
+    APT: 'bg-green-100 dark:bg-green-900/30 text-green-700 dark:text-green-400',
+    Local: 'bg-brand-100 dark:bg-brand-900/30 text-brand-700 dark:text-brand-400',
+    PokerStars: 'bg-rose-100 dark:bg-rose-900/30 text-rose-700 dark:text-rose-400',
+    Triton: 'bg-violet-100 dark:bg-violet-900/30 text-violet-700 dark:text-violet-400',
+  }
+  return map[series] ?? 'bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-400'
+}
