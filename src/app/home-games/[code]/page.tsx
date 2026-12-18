@@ -1,6 +1,6 @@
 'use client'
 import { Fragment, useCallback, useEffect, useRef, useState } from 'react'
-import { Bell, BellOff, Coins, Plus, Settings, Spade, Timer } from 'lucide-react'
+import { Bell, BellOff, Coins, Maximize2, Minimize2, Plus, Settings, Spade, Timer } from 'lucide-react'
 import Link from 'next/link'
 import { useParams } from 'next/navigation'
 import { useApp } from '@/contexts/AppContext'
@@ -136,6 +136,8 @@ export default function HomeGameTablePage() {
   const [tab, setTab] = useState<'chat' | 'log' | 'ledger'>('chat')
   const [fourColor, setFourColor] = useState(false)
   const [sound, setSound] = useState(true)
+  // big table: the table fills the screen (browser fullscreen where supported), seats and cards scale up
+  const [big, setBig] = useState(false)
   const [felt, setFelt] = useState<Felt>('green')
   const [chatText, setChatText] = useState('')
   const [showSettings, setShowSettings] = useState(false)
@@ -283,6 +285,23 @@ export default function HomeGameTablePage() {
   }, [resultHandNo])
   useEffect(() => () => { if (animTimer.current) clearTimeout(animTimer.current) }, [])
 
+  // Big table: Esc or leaving browser fullscreen returns to the normal page; no page scroll behind it
+  useEffect(() => {
+    if (!big) return
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') exitBig() }
+    const onFs = () => { if (!document.fullscreenElement) setBig(false) }
+    const prevOverflow = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    window.addEventListener('keydown', onKey)
+    document.addEventListener('fullscreenchange', onFs)
+    return () => {
+      document.body.style.overflow = prevOverflow
+      window.removeEventListener('keydown', onKey)
+      document.removeEventListener('fullscreenchange', onFs)
+    }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [big])
+
   // keep the chat scrolled to the newest message
   const chatCount = s?.chat?.length ?? 0
   useEffect(() => { chatEnd.current?.scrollIntoView({ block: 'nearest' }) }, [chatCount, tab])
@@ -360,6 +379,15 @@ export default function HomeGameTablePage() {
   function chooseFelt(f: Felt) {
     setFelt(f)
     try { localStorage.setItem('poker-felt', f) } catch { /* storage unavailable */ }
+  }
+  function enterBig() {
+    setBig(true)
+    // real fullscreen hides the browser bars on phones; iPhone Safari has no API for it, the overlay still works
+    document.documentElement.requestFullscreen?.().catch(() => { /* not allowed: overlay only */ })
+  }
+  function exitBig() {
+    setBig(false)
+    if (document.fullscreenElement) document.exitFullscreen?.().catch(() => { /* already left */ })
   }
   function toggleSound() { setSound(v => { writePref('poker-sound', !v); return !v }) }
 
@@ -445,6 +473,8 @@ export default function HomeGameTablePage() {
                 className={`w-4 h-4 rounded-full ${FELTS[f].swatch} ${felt === f ? 'ring-2 ring-offset-1 ring-amber-400 ring-offset-white dark:ring-offset-gray-900' : 'opacity-80 hover:opacity-100'}`} />
             ))}
           </div>
+          <button onClick={enterBig} title={t.hgBigTable} aria-label={t.hgBigTable}
+            className="px-2.5 py-1.5 rounded-lg border border-gray-200 dark:border-gray-700 text-gray-600 dark:text-gray-300 inline-flex items-center gap-1.5 text-xs font-medium"><Maximize2 className="w-4 h-4" strokeWidth={1.75} aria-hidden="true" /><span className="hidden sm:inline">{t.hgBigTable}</span></button>
           <button onClick={toggleSound} title={t.hgSound}
             aria-label={t.hgSound} aria-pressed={sound}
             className="px-2.5 py-1.5 rounded-lg border border-gray-200 dark:border-gray-700 text-gray-600 dark:text-gray-300">{sound ? <Bell className="w-4 h-4" strokeWidth={1.75} aria-hidden="true" /> : <BellOff className="w-4 h-4" strokeWidth={1.75} aria-hidden="true" />}</button>
@@ -463,10 +493,21 @@ export default function HomeGameTablePage() {
         <div className="mb-4 p-4 rounded-xl bg-gray-100 dark:bg-gray-800 text-sm text-gray-600 dark:text-gray-300 text-center">{t.hgClosed}</div>
       )}
 
-      <div className="grid grid-cols-1 lg:grid-cols-[1fr_280px] gap-4">
-        <div>
+      <div className={big
+        ? 'fixed inset-0 z-[70] overflow-y-auto overscroll-contain bg-gray-100 dark:bg-gray-950 px-2 sm:px-4 pb-4 grid grid-cols-1 gap-4 content-start'
+        : 'grid grid-cols-1 lg:grid-cols-[1fr_280px] gap-4'}>
+        <div className={big ? 'pf-big' : undefined}>
+          {big && (
+            <div className="sticky top-0 z-30 -mx-2 sm:-mx-4 px-3 sm:px-4 py-2 mb-1 flex items-center gap-3 bg-gray-100/90 dark:bg-gray-950/90 backdrop-blur text-xs text-gray-500 dark:text-gray-400">
+              <span className="font-semibold text-gray-900 dark:text-white truncate">{view.name}</span>
+              <span className="shrink-0">{isOmaha ? t.hgGameOmahaShort : t.hgGameHoldemShort} · {blindsNow.sb}/{blindsNow.bb}</span>
+              <button onClick={exitBig} className="ml-auto shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-gray-300 dark:border-gray-700 text-gray-700 dark:text-gray-200 font-semibold">
+                <Minimize2 className="w-4 h-4" strokeWidth={1.75} aria-hidden="true" />{t.hgExitBigTable}
+              </button>
+            </div>
+          )}
           {/* Table */}
-          <div className="relative w-full aspect-[4/5] sm:aspect-[16/10] mx-auto select-none">
+          <div className={`relative w-full aspect-[4/5] sm:aspect-[16/10] mx-auto select-none ${big ? 'pf-bigtable' : ''}`}>
             {/* padded rail → lit felt → betting line, like a real table */}
             <div className="pf-rail absolute inset-[8%_4%] sm:inset-[11%_8%] rounded-[999px] p-[10px] sm:p-[14px]">
               <div className="pf-felt relative w-full h-full rounded-[999px]"
@@ -481,7 +522,7 @@ export default function HomeGameTablePage() {
             </div>
 
             {/* Board & pot */}
-            <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 pointer-events-none">
+            <div className="pf-scale transform absolute inset-0 flex flex-col items-center justify-center gap-2 pointer-events-none">
               {(pot > 0 || potInMiddle > 0) && (
                 <div className="px-3 py-1 rounded-full bg-black/40 text-white text-xs sm:text-sm font-semibold">
                   {t.hgPotLabel}: {pot.toLocaleString()}
@@ -514,7 +555,7 @@ export default function HomeGameTablePage() {
 
             {/* Bets in front of players */}
             {s.seats.map((p, i) => p && p.bet > 0 ? (
-              <div key={`bet${i}`} className="absolute -translate-x-1/2 -translate-y-1/2 flex items-center gap-1 pl-0.5 pr-2 py-0.5 rounded-full bg-black/45 text-white text-[11px] sm:text-xs font-bold tabular shadow"
+              <div key={`bet${i}`} className="pf-scale absolute -translate-x-1/2 -translate-y-1/2 flex items-center gap-1 pl-0.5 pr-2 py-0.5 rounded-full bg-black/45 text-white text-[11px] sm:text-xs font-bold tabular shadow"
                 style={seatPos(i, { x: 27, y: 25 })}>
                 <span className="w-4 h-4 rounded-full border-[3px] border-dashed border-white/85 bg-amber-500" aria-hidden="true" />
                 {p.bet.toLocaleString()}
@@ -566,9 +607,9 @@ export default function HomeGameTablePage() {
               const showBacks = !isMe && p.inHand && !p.folded && !shown && (s.phase === 'playing' || s.phase === 'handOver')
               const myOwn = isMe && view.myCards.length > 0 && !p.folded
               return (
-                <div key={i} className="absolute -translate-x-1/2 -translate-y-1/2 flex flex-col items-center" style={pos}>
+                <div key={i} className="pf-scale absolute -translate-x-1/2 -translate-y-1/2 flex flex-col items-center" style={pos}>
                   {/* four Omaha cards fan tighter so the seat stays as wide as a Hold'em seat */}
-                  <div className={`flex ${isOmaha ? '-space-x-7 sm:-space-x-8' : '-space-x-4'} mb-[-14px] z-0 min-h-[1.5rem]`}>
+                  <div className={`flex ${isOmaha ? '-space-x-6' : '-space-x-4'} mb-[-14px] z-0 min-h-[1.5rem]`}>
                     {shown ? shown.map(c => <PlayingCard key={c} card={c} size="md" fourColor={fourColor} />)
                       : myOwn ? view.myCards.map(c => <PlayingCard key={c} card={c} size="md" fourColor={fourColor} />)
                       : showBacks ? Array.from({ length: HOLE_CARDS[game] }, (_, k) => <PlayingCard key={k} size="md" />) : null}
@@ -610,7 +651,7 @@ export default function HomeGameTablePage() {
           </div>
 
           {/* Action bar */}
-          <div className="mt-3 bg-white dark:bg-gray-900 rounded-2xl border border-gray-200 dark:border-gray-800 p-3 sm:p-4">
+          <div className={`mt-3 bg-white dark:bg-gray-900 rounded-2xl border border-gray-200 dark:border-gray-800 p-3 sm:p-4 ${big ? "max-w-5xl mx-auto" : ""}`}>
             {view.closed ? (
               <div className="flex flex-wrap items-center justify-center gap-3 text-sm text-gray-500 dark:text-gray-400">
                 <span>{t.hgClosed}</span>
