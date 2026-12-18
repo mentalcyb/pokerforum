@@ -8,7 +8,7 @@ import { createClient } from '@/lib/supabase'
 import { homeGamesFetch } from '@/lib/poker/client'
 import type { TableView } from '@/lib/poker/server'
 import type { GameState, LogEntry, Player } from '@/lib/poker/engine'
-import { gameOf, maxRaiseTo, tournamentElapsed } from '@/lib/poker/engine'
+import { gameOf, idleSeats, maxRaiseTo, tournamentElapsed } from '@/lib/poker/engine'
 import { handCategoryFor, HOLE_CARDS } from '@/lib/poker/evaluate'
 import PlayingCard from '@/components/poker/PlayingCard'
 import HandReplayer from '@/components/poker/HandReplayer'
@@ -235,6 +235,8 @@ export default function HomeGameTablePage() {
     if (s.phase === 'playing' && s.deadline && serverNow > s.deadline + 300) key = `d${s.deadline}`
     else if (s.phase === 'handOver' && s.nextHandAt && serverNow > s.nextHandAt + 200) key = `n${s.nextHandAt}`
     else if (s.phase === 'waiting' && s.started && !s.paused && eligibleCount(s) >= 2) key = `w${view!.version}`
+    // public tables: free the seats of players who left their browser or busted long ago
+    else if (s.public && idleSeats(s, serverNow).length > 0) key = `i${view!.version}`
     if (key && key !== lastTick.current) {
       lastTick.current = key
       send('tick')
@@ -342,6 +344,8 @@ export default function HomeGameTablePage() {
   const toCall = me ? Math.max(0, s.currentBet - me.bet) : 0
   const game = gameOf(view.config)
   const isOmaha = game === 'omaha'
+  const isPublic = !!view.config.public
+  const tableName = isPublic ? t.hgPublicTableName(isOmaha) : view.name
   const allInTo = me ? me.bet + me.stack : 0
   // Pot-Limit Omaha caps a raise at the pot; Hold'em allows all-in
   const maxTo = me ? maxRaiseTo(s, view.config, view.mySeat) : 0
@@ -442,7 +446,7 @@ export default function HomeGameTablePage() {
       <div className="flex flex-wrap items-start justify-between gap-3 mb-4">
         <div className="min-w-0 flex-1">
           <Link href="/home-games" className="text-xs text-gray-500 hover:text-brand-600">{t.hgBackToLobby}</Link>
-          <h1 className="text-lg font-bold text-gray-900 dark:text-white truncate flex items-center gap-2"><Spade className="w-5 h-5 text-brand-600 dark:text-brand-400 shrink-0" strokeWidth={1.75} aria-hidden="true" />{view.name}</h1>
+          <h1 className="text-lg font-bold text-gray-900 dark:text-white truncate flex items-center gap-2"><Spade className="w-5 h-5 text-brand-600 dark:text-brand-400 shrink-0" strokeWidth={1.75} aria-hidden="true" />{tableName}</h1>
           <div className="text-xs text-gray-500 dark:text-gray-400">
             <span className="mr-1 font-semibold text-gray-700 dark:text-gray-200">{isOmaha ? t.hgGameOmahaShort : t.hgGameHoldemShort} ·</span>
             {tour && <span className="mr-1 font-semibold text-purple-600 dark:text-purple-300">{t.hgTournamentBadge} ·</span>}
@@ -499,7 +503,7 @@ export default function HomeGameTablePage() {
         <div className={big ? 'pf-big' : undefined}>
           {big && (
             <div className="sticky top-0 z-30 -mx-2 sm:-mx-4 px-3 sm:px-4 py-2 mb-1 flex items-center gap-3 bg-gray-100/90 dark:bg-gray-950/90 backdrop-blur text-xs text-gray-500 dark:text-gray-400">
-              <span className="font-semibold text-gray-900 dark:text-white truncate">{view.name}</span>
+              <span className="font-semibold text-gray-900 dark:text-white truncate">{tableName}</span>
               <span className="shrink-0">{isOmaha ? t.hgGameOmahaShort : t.hgGameHoldemShort} · {blindsNow.sb}/{blindsNow.bb}</span>
               <button onClick={exitBig} className="ml-auto shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-gray-300 dark:border-gray-700 text-gray-700 dark:text-gray-200 font-semibold">
                 <Minimize2 className="w-4 h-4" strokeWidth={1.75} aria-hidden="true" />{t.hgExitBigTable}
@@ -710,6 +714,9 @@ export default function HomeGameTablePage() {
               </div>
             ) : (
               <div className="flex flex-wrap items-center gap-2">
+                {isPublic && s.phase === 'waiting' && eligibleCount(s) < 2 && (
+                  <p className="w-full text-sm text-gray-500 dark:text-gray-400">{t.hgPublicWaiting}</p>
+                )}
                 {!view.isHost && s.phase === 'waiting' && !s.started && (
                   <button onClick={() => send('start')} disabled={busy || eligibleCount(s) < 2}
                     className={`${btn} bg-brand-600 hover:bg-brand-700 text-white`}>{startLabel}</button>

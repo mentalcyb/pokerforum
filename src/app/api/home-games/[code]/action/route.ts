@@ -88,10 +88,10 @@ export async function POST(req: NextRequest, { params }: { params: { code: strin
           return { state: showCards(state, secret, mySeat) }
         case 'sitOut':
           needSeat()
-          return { state: setSittingOut(state, mySeat, true) }
+          return { state: setSittingOut(state, mySeat, true, ctx.now) }
         case 'sitIn':
           needSeat()
-          return { state: setSittingOut(state, mySeat, false) }
+          return { state: setSittingOut(state, mySeat, false, ctx.now) }
         case 'start':
           if (mySeat < 0 && !isHost) throw new GameError('not_seated')
           return startGame(state, secret, ctx)
