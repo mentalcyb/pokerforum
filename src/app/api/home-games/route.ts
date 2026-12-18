@@ -57,6 +57,7 @@ export async function POST(req: NextRequest) {
       maxSeats: Number(body.maxSeats),
       turnSeconds: Number(body.turnSeconds),
       mode: body.mode === 'tournament' ? 'tournament' : 'cash',
+      game: body.game === 'omaha' ? 'omaha' : 'holdem',
       ...(body.mode === 'tournament' ? { levelMinutes: Number(body.levelMinutes) } : {}),
     }
     const invalid = validateConfig(cfg)

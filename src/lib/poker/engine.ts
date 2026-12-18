@@ -1,5 +1,6 @@
 /**
- * No-limit Texas Hold'em engine for private "home game" tables.
+ * Poker engine for private "home game" tables: No-Limit Texas Hold'em and
+ * Pot-Limit Omaha (four hole cards, exactly two used at showdown).
  *
  * Pure and deterministic: every function takes the current state and returns a
  * new one (inputs are never mutated). Randomness comes in through `randInt` and
@@ -12,7 +13,9 @@
  *    poker_table_secrets, readable only by the server)
  */
 import { Card, newDeck, shuffle } from './cards'
-import { bestScore, compareScores, HandScore } from './evaluate'
+import { compareScores, GameType, HandScore, HOLE_CARDS, showdownScore } from './evaluate'
+
+export type { GameType } from './evaluate'
 
 export type Street = 'preflop' | 'flop' | 'turn' | 'river'
 export type Phase = 'waiting' | 'playing' | 'handOver'
@@ -27,7 +30,11 @@ export interface TableConfig {
   mode?: 'cash' | 'tournament'
   /** tournament only: minutes per blind level */
   levelMinutes?: number
+  /** 'holdem' (default, No-Limit) or 'omaha' (Pot-Limit, four hole cards) */
+  game?: GameType
 }
+
+export const gameOf = (cfg: Pick<TableConfig, 'game'>): GameType => cfg.game ?? 'holdem'
 
 export interface BlindLevel {
   sb: number
@@ -178,6 +185,8 @@ export interface HandStart {
   bb: number
   blinds: BlindLevel
   maxSeats: number
+  /** variant of this hand (absent on hands recorded before Omaha existed = Hold'em) */
+  game?: GameType
   players: { seat: number; userId: string; name: string; avatar: string | null; stack: number }[]
 }
 
@@ -403,6 +412,7 @@ export function validateConfig(cfg: TableConfig): string | null {
   if (cfg.maxSeats < 2 || cfg.maxSeats > 9) return 'invalid_seats'
   if (cfg.turnSeconds < 10 || cfg.turnSeconds > 120) return 'invalid_timer'
   if (cfg.mode !== undefined && cfg.mode !== 'cash' && cfg.mode !== 'tournament') return 'invalid_config'
+  if (cfg.game !== undefined && cfg.game !== 'holdem' && cfg.game !== 'omaha') return 'invalid_config'
   if (cfg.mode === 'tournament') {
     const m = cfg.levelMinutes
     if (!Number.isInteger(m) || m! < 1 || m! > 60) return 'invalid_level_time'
@@ -621,6 +631,7 @@ export function startHand(state: GameState, _secret: Secret, ctx: Ctx): Result {
     bb,
     blinds,
     maxSeats: s.seats.length,
+    game: gameOf(cfg),
     players: s.seats
       .map((p, i) => ({ p, i }))
       .filter(x => x.p?.inHand)
@@ -631,7 +642,7 @@ export function startHand(state: GameState, _secret: Secret, ctx: Ctx): Result {
   s.currentBet = blinds.bb
   s.minRaise = blinds.bb
 
-  // Deal two cards to each player, one at a time, starting left of the button.
+  // Deal the hole cards (2 Hold'em, 4 Omaha) one at a time, starting left of the button.
   const deck = shuffle(newDeck(), randInt)
   const order: number[] = []
   let seat = s.button
@@ -640,7 +651,7 @@ export function startHand(state: GameState, _secret: Secret, ctx: Ctx): Result {
     order.push(seat)
   }
   const hands: Record<string, Card[]> = {}
-  for (let round = 0; round < 2; round++) {
+  for (let round = 0; round < HOLE_CARDS[gameOf(cfg)]; round++) {
     for (const i of order) (hands[i] ??= []).push(deck.pop()!)
   }
 
@@ -677,11 +688,11 @@ export function act(state: GameState, secret: Secret, ctx: Ctx, seat: number, ac
       // A player who already acted may only raise again if a full raise reopened the betting.
       if (p.acted) throw new GameError('cannot_raise')
       const to = Math.floor(Number(action.amount))
-      const maxTo = p.bet + p.stack
+      const maxTo = maxRaiseTo(s, ctx.cfg, seat)
       if (!Number.isFinite(to) || to <= s.currentBet) throw new GameError('raise_too_small')
       if (to > maxTo) throw new GameError('not_enough_chips')
       const raiseSize = to - s.currentBet
-      // Going all-in for less than a full raise is always allowed.
+      // Going all-in (or raising the full pot) for less than a full raise is always allowed.
       if (to < maxTo && raiseSize < s.minRaise) throw new GameError('raise_too_small')
       const wasBet = s.currentBet === 0
       put(p, to - p.bet)
@@ -734,6 +745,25 @@ export function tick(state: GameState, secret: Secret, ctx: Ctx): Result | null 
   }
 
   return null
+}
+
+/** All chips put in this hand, including bets on the current street. */
+export function potSize(s: GameState): number {
+  return s.seats.reduce((sum, p) => sum + (p ? p.committed : 0), 0)
+}
+
+/**
+ * Largest total a player may bet or raise to on this street.
+ * No-Limit: everything they have. Pot-Limit: call first, then raise by the whole
+ * pot including that call, i.e. currentBet + pot + amount to call.
+ */
+export function maxRaiseTo(s: GameState, cfg: Pick<TableConfig, 'game'>, seat: number): number {
+  const p = s.seats[seat]
+  if (!p) return 0
+  const allIn = p.bet + p.stack
+  if (gameOf(cfg) !== 'omaha') return allIn
+  const toCall = Math.max(0, s.currentBet - p.bet)
+  return Math.min(allIn, s.currentBet + potSize(s) + toCall)
 }
 
 /** Start a player's turn. Players who are sitting out check or fold straight away. */
@@ -830,7 +860,7 @@ function endHand(s: GameState, sec: Secret, ctx: Ctx, showdown: boolean): Result
   const scores = new Map<number, HandScore>()
   if (showdown) {
     for (const x of live) {
-      scores.set(x.seat, bestScore([...(sec.hands[x.seat] ?? []), ...s.board]))
+      scores.set(x.seat, showdownScore(gameOf(ctx.cfg), sec.hands[x.seat] ?? [], s.board))
       s.revealed[x.seat] = sec.hands[x.seat] ?? []
     }
   }

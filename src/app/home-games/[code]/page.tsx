@@ -8,8 +8,8 @@ import { createClient } from '@/lib/supabase'
 import { homeGamesFetch } from '@/lib/poker/client'
 import type { TableView } from '@/lib/poker/server'
 import type { GameState, LogEntry, Player } from '@/lib/poker/engine'
-import { tournamentElapsed } from '@/lib/poker/engine'
-import { handCategory } from '@/lib/poker/evaluate'
+import { gameOf, maxRaiseTo, tournamentElapsed } from '@/lib/poker/engine'
+import { handCategoryFor, HOLE_CARDS } from '@/lib/poker/evaluate'
 import PlayingCard from '@/components/poker/PlayingCard'
 import HandReplayer from '@/components/poker/HandReplayer'
 import PokerAvatar from '@/components/PokerAvatar'
@@ -321,7 +321,11 @@ export default function HomeGameTablePage() {
   const base = view.mySeat >= 0 ? view.mySeat : 0
   const myTurn = s.phase === 'playing' && s.toAct === view.mySeat && view.mySeat >= 0
   const toCall = me ? Math.max(0, s.currentBet - me.bet) : 0
-  const maxTo = me ? me.bet + me.stack : 0
+  const game = gameOf(view.config)
+  const isOmaha = game === 'omaha'
+  const allInTo = me ? me.bet + me.stack : 0
+  // Pot-Limit Omaha caps a raise at the pot; Hold'em allows all-in
+  const maxTo = me ? maxRaiseTo(s, view.config, view.mySeat) : 0
   const canRaise = !!me && !me.acted && me.stack > toCall
   const pot = potTotal(s)
   const potRaise = (fraction: number) => Math.max(minTo, Math.min(maxTo, s.currentBet + Math.floor((pot + toCall) * fraction)))
@@ -329,7 +333,7 @@ export default function HomeGameTablePage() {
   const timeLeft = s.deadline ? Math.max(0, s.deadline - serverNow) : 0
   const timePct = s.deadline ? Math.min(100, (timeLeft / (view.config.turnSeconds * 1000)) * 100) : 0
   const potInMiddle = s.seats.reduce((sum, p) => sum + (p ? p.committed - p.bet : 0), 0)
-  const myHand = me && !me.folded && view.myCards.length === 2 ? handCategory([...view.myCards, ...s.board]) : null
+  const myHand = me && !me.folded && view.myCards.length === HOLE_CARDS[game] ? handCategoryFor(game, view.myCards, s.board) : null
 
   // Tournament clock
   const tour = s.tournament
@@ -412,6 +416,7 @@ export default function HomeGameTablePage() {
           <Link href="/home-games" className="text-xs text-gray-500 hover:text-brand-600">{t.hgBackToLobby}</Link>
           <h1 className="text-lg font-bold text-gray-900 dark:text-white truncate flex items-center gap-2"><Spade className="w-5 h-5 text-brand-600 dark:text-brand-400 shrink-0" strokeWidth={1.75} aria-hidden="true" />{view.name}</h1>
           <div className="text-xs text-gray-500 dark:text-gray-400">
+            <span className="mr-1 font-semibold text-gray-700 dark:text-gray-200">{isOmaha ? t.hgGameOmahaShort : t.hgGameHoldemShort} ·</span>
             {tour && <span className="mr-1 font-semibold text-purple-600 dark:text-purple-300">{t.hgTournamentBadge} ·</span>}
             {tour && tourRunning && <>{t.hgLevel(tour.level + 1)} · </>}
             {t.hgBlinds}: {blindsNow.sb}/{blindsNow.bb}
@@ -562,10 +567,11 @@ export default function HomeGameTablePage() {
               const myOwn = isMe && view.myCards.length > 0 && !p.folded
               return (
                 <div key={i} className="absolute -translate-x-1/2 -translate-y-1/2 flex flex-col items-center" style={pos}>
-                  <div className="flex -space-x-4 mb-[-14px] z-0 min-h-[1.5rem]">
+                  {/* four Omaha cards fan tighter so the seat stays as wide as a Hold'em seat */}
+                  <div className={`flex ${isOmaha ? '-space-x-7 sm:-space-x-8' : '-space-x-4'} mb-[-14px] z-0 min-h-[1.5rem]`}>
                     {shown ? shown.map(c => <PlayingCard key={c} card={c} size="md" fourColor={fourColor} />)
                       : myOwn ? view.myCards.map(c => <PlayingCard key={c} card={c} size="md" fourColor={fourColor} />)
-                      : showBacks ? [0, 1].map(k => <PlayingCard key={k} size="md" />) : null}
+                      : showBacks ? Array.from({ length: HOLE_CARDS[game] }, (_, k) => <PlayingCard key={k} size="md" />) : null}
                   </div>
                   {/* avatar: amber ring + countdown when it is this player's turn */}
                   <div className={`relative z-10 ${winAnim?.items.some(w => w.seat === i) ? 'pf-winner-glow rounded-full' : ''} ${p.folded || p.sittingOut ? 'opacity-50' : ''}`}>
@@ -594,7 +600,7 @@ export default function HomeGameTablePage() {
                     )}
                     {shown && s.board.length >= 3 && (
                       <div className="text-[10px] sm:text-[11px] font-semibold text-amber-300 truncate">
-                        {t.hgHandNames[handCategory([...shown, ...s.board]) ?? 0]}
+                        {t.hgHandNames[handCategoryFor(game, shown, s.board) ?? 0]}
                       </div>
                     )}
                   </div>
@@ -634,7 +640,7 @@ export default function HomeGameTablePage() {
                     : <button onClick={() => send('call')} disabled={busy} className={`${actBtn} bg-sky-600 hover:bg-sky-700 text-white`}><span className="tabular">{t.hgCall(Math.min(toCall, me.stack))}</span><kbd className={kbd}>C</kbd></button>}
                   <button onClick={() => send('raise', { amount: raiseTo })} disabled={busy || !canRaise}
                     className={`${actBtn} bg-brand-600 hover:bg-brand-700 text-white`}>
-                    <span className="tabular">{raiseTo >= maxTo ? t.hgAllIn : `${s.currentBet === 0 ? t.hgBet : t.hgRaiseTo} ${raiseTo.toLocaleString()}`}</span><kbd className={kbd}>R</kbd>
+                    <span className="tabular">{raiseTo >= allInTo ? t.hgAllIn : `${s.currentBet === 0 ? t.hgBet : t.hgRaiseTo} ${raiseTo.toLocaleString()}`}</span><kbd className={kbd}>R</kbd>
                   </button>
                 </div>
                 {canRaise && (
@@ -648,8 +654,9 @@ export default function HomeGameTablePage() {
                         { label: t.hgHalfPot, v: potRaise(0.5) },
                         { label: '⅔', v: potRaise(2 / 3) },
                         { label: t.hgPot, v: potRaise(1) },
-                        { label: t.hgAllIn, v: maxTo },
-                      ].map(o => (
+                        // in PLO the pot is the cap: an extra "all-in" button only when the stack fits in the pot
+                        ...(!isOmaha || maxTo >= allInTo ? [{ label: t.hgAllIn, v: maxTo }] : []),
+                      ].filter((o, k, all) => !isOmaha || o.label === t.hgAllIn || all.findIndex(x => x.v === o.v) === k).map(o => (
                         <button key={o.label} onClick={() => setRaiseTo(o.v)} aria-pressed={raiseTo === o.v}
                           className={`min-w-[2.75rem] px-2.5 py-1.5 text-xs font-semibold rounded-lg border transition-colors ${raiseTo === o.v ? 'border-brand-500 bg-brand-50 text-brand-700 dark:bg-brand-900/40 dark:text-brand-300' : 'border-gray-200 dark:border-gray-700 text-gray-700 dark:text-gray-300 hover:border-brand-400'}`}>{o.label}</button>
                       ))}

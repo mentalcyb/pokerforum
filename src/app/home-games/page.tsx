@@ -11,7 +11,7 @@ type TableSummary = {
   code: string
   name: string
   isHost: boolean
-  config: { smallBlind: number; bigBlind: number; startingStack: number; maxSeats: number; turnSeconds: number; mode?: 'cash' | 'tournament'; levelMinutes?: number }
+  config: { smallBlind: number; bigBlind: number; startingStack: number; maxSeats: number; turnSeconds: number; mode?: 'cash' | 'tournament'; levelMinutes?: number; game?: 'holdem' | 'omaha' }
   players: number
   phase: string
 }
@@ -35,6 +35,7 @@ export default function HomeGamesLobby() {
   const [seats, setSeats] = useState<number>(6)
   const [timer, setTimer] = useState<number>(30)
   const [mode, setMode] = useState<'cash' | 'tournament'>('cash')
+  const [game, setGame] = useState<'holdem' | 'omaha'>('holdem')
   const [levelMinutes, setLevelMinutes] = useState<number>(10)
   const [creating, setCreating] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -59,7 +60,7 @@ export default function HomeGamesLobby() {
     const [sb, bb] = BLIND_OPTIONS[blinds]
     const res = await homeGamesFetch<{ code: string }>('', {
       method: 'POST',
-      body: { name, smallBlind: sb, bigBlind: bb, startingStack: bb * stackBB, maxSeats: seats, turnSeconds: timer, mode, levelMinutes },
+      body: { name, smallBlind: sb, bigBlind: bb, startingStack: bb * stackBB, maxSeats: seats, turnSeconds: timer, mode, levelMinutes, game },
     })
     setCreating(false)
     if (!res.ok) { setError(t.hgErrors[res.error] ?? t.loadError); return }
@@ -105,6 +106,14 @@ export default function HomeGamesLobby() {
                   <div className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">{hint}</div>
                 </button>
               ))}
+            </div>
+            <div>
+              <div className="text-xs font-semibold text-gray-500 dark:text-gray-400 mb-1.5">{t.hgGame}</div>
+              <div className="flex flex-wrap gap-1.5">
+                <button type="button" onClick={() => setGame('holdem')} aria-pressed={game === 'holdem'} className={chip(game === 'holdem')}>{t.hgGameHoldem}</button>
+                <button type="button" onClick={() => setGame('omaha')} aria-pressed={game === 'omaha'} className={chip(game === 'omaha')}>{t.hgGameOmaha}</button>
+              </div>
+              <p className="text-xs text-gray-500 dark:text-gray-400 mt-1.5">{game === 'omaha' ? t.hgGameOmahaHint : t.hgGameHoldemHint}</p>
             </div>
             <div>
               <label className="block text-xs font-semibold text-gray-500 dark:text-gray-400 mb-1.5">{t.hgTableName}</label>
@@ -174,7 +183,7 @@ export default function HomeGamesLobby() {
                     {tb.isHost && <span className="ml-2 text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-amber-100 dark:bg-amber-900/40 text-amber-700 dark:text-amber-400">{t.hgHostBadge}</span>}
                   </div>
                   <div className="text-xs text-gray-400 mt-0.5">
-                    {tb.config.smallBlind}/{tb.config.bigBlind} · {t.hgPlayers(tb.players)} / {tb.config.maxSeats}
+                    {tb.config.game === 'omaha' ? t.hgGameOmahaShort : t.hgGameHoldemShort} · {tb.config.smallBlind}/{tb.config.bigBlind} · {t.hgPlayers(tb.players)} / {tb.config.maxSeats}
                   </div>
                 </div>
                 <span className="text-xs font-semibold text-brand-600">{t.hgOpen} →</span>
