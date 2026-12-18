@@ -42,6 +42,14 @@ export default function HomePage() {
   const [news, setNews] = useState<NewsItem[]>([])
   const [liveStreams, setLiveStreams] = useState<{ id: number; platform: string; title: string | null; viewers: number | null; username: string; avatar: string | null }[]>([])
   const [loading, setLoading] = useState(true)
+  // players at the open home-game tables, for the "play with friends" card
+  const [openTablePlayers, setOpenTablePlayers] = useState(0)
+  useEffect(() => {
+    fetch('/api/home-games/public', { cache: 'no-store' })
+      .then(r => (r.ok ? r.json() : null))
+      .then(d => setOpenTablePlayers((d?.tables ?? []).reduce((n: number, t: { players: number }) => n + t.players, 0)))
+      .catch(() => { /* the card works without the count */ })
+  }, [])
   const [error, setError] = useState<string | null>(null)
   // null until mounted, so the server-rendered HTML never contains a frozen build-time date
   const [now, setNow] = useState<Date | null>(null)
@@ -462,6 +470,11 @@ export default function HomePage() {
             <Spade className="w-6 h-6 mb-3 text-brand-400" strokeWidth={1.75} aria-hidden="true" />
             <h2 className="font-semibold mb-1">{t.hgPromoTitle}</h2>
             <p className="text-sm text-brand-100/80 mb-4">{t.hgPromoText}</p>
+            {openTablePlayers > 0 && (
+              <p className="-mt-2 mb-4 text-xs font-semibold text-brand-300 flex items-center gap-1.5">
+                <span className="w-2 h-2 rounded-full bg-brand-400 animate-pulse" aria-hidden="true" />{t.hgPromoLive(openTablePlayers)}
+              </p>
+            )}
             <span className="inline-block bg-brand-400 text-brand-950 font-semibold text-sm px-4 py-2 rounded-lg">{t.hgPromoCta}</span>
           </Link>
         </div>

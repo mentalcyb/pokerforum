@@ -32,6 +32,8 @@ export interface TableConfig {
   levelMinutes?: number
   /** 'holdem' (default, No-Limit) or 'omaha' (Pot-Limit, four hole cards) */
   game?: GameType
+  /** open table anyone may join: no host needed to start, idle players are removed */
+  public?: boolean
 }
 
 export const gameOf = (cfg: Pick<TableConfig, 'game'>): GameType => cfg.game ?? 'holdem'
@@ -82,6 +84,8 @@ export interface Player {
   leaving: boolean
   /** consecutive turns that timed out */
   missedTurns: number
+  /** public tables: when this player stopped playing (sat out or busted); removed after PUBLIC_IDLE_MS */
+  idleSince?: number
   /** asked to show their hole cards to everyone when the hand ends */
   showCards?: boolean
 }
@@ -158,6 +162,8 @@ export interface GameState {
   blinds?: BlindLevel
   /** present only for tournament tables */
   tournament?: TournamentState
+  /** open table (see TableConfig.public) */
+  public?: boolean
 }
 
 export interface ChatMessage {
@@ -233,6 +239,8 @@ const NEXT_HAND_DELAY_FOLD = 4000
 const NEXT_HAND_DELAY_SHOWDOWN = 7000
 /** consecutive timeouts before a player is sat out automatically */
 const MAX_MISSED_TURNS = 2
+/** public tables: a seat that sits out or has no chips is freed after this long */
+export const PUBLIC_IDLE_MS = 5 * 60_000
 
 // ─── helpers ────────────────────────────────────────────────────────────────
 
@@ -288,6 +296,8 @@ function cashOut(s: GameState, seat: number) {
   if (!p) return
   const entry = s.ledger[p.userId]
   if (entry) entry.cashedOut += p.stack
+  // strangers come and go at public tables: keep the settlement to the people still seated
+  if (s.public) delete s.ledger[p.userId]
   log(s, { kind: 'leave', seat, name: p.name, amount: p.stack })
   s.seats[seat] = null
 }
@@ -324,6 +334,8 @@ export function initialState(cfg: TableConfig): GameState {
     chat: [],
     kicked: [],
     blinds: { sb: cfg.smallBlind, bb: cfg.bigBlind },
+    // a public table has no host to press Start: hands begin as soon as two people sit
+    ...(cfg.public ? { public: true, started: true } : {}),
     tournament: cfg.mode === 'tournament'
       ? {
           levels: blindStructure(cfg.bigBlind),
@@ -465,18 +477,21 @@ export function rebuy(state: GameState, cfg: TableConfig, seat: number): GameSta
   if (p.stack > 0) throw new GameError('still_has_chips')
   if (s.phase === 'playing' && isLive(p)) throw new GameError('in_hand')
   p.stack = cfg.startingStack
+  delete p.idleSince
   s.ledger[p.userId].boughtIn += cfg.startingStack
   log(s, { kind: 'rebuy', seat, name: p.name, amount: cfg.startingStack })
   return s
 }
 
-export function setSittingOut(state: GameState, seat: number, out: boolean): GameState {
+export function setSittingOut(state: GameState, seat: number, out: boolean, now: number = Date.now()): GameState {
   const s = clone(state)
   const p = s.seats[seat]
   if (!p) throw new GameError('not_seated')
   if (p.sittingOut === out) return s
   p.sittingOut = out
   p.missedTurns = 0
+  if (out && s.public) p.idleSince = now
+  if (!out) delete p.idleSince
   log(s, { kind: out ? 'sitout' : 'sitin', seat, name: p.name })
   return s
 }
@@ -729,6 +744,7 @@ export function tick(state: GameState, secret: Secret, ctx: Ctx): Result | null 
     if (!autoSkip) log(s, { kind: 'timeout', seat, name: p.name })
     if (p.missedTurns >= MAX_MISSED_TURNS && !p.sittingOut) {
       p.sittingOut = true
+      if (s.public) p.idleSince = now
       log(s, { kind: 'sitout', seat, name: p.name })
     }
     const action: Action = p.bet >= s.currentBet ? { type: 'check' } : { type: 'fold' }
@@ -744,7 +760,27 @@ export function tick(state: GameState, secret: Secret, ctx: Ctx): Result | null 
     return startHand(state, secret, ctx)
   }
 
+  // Public tables free the seats of players who stopped playing
+  const idle = idleSeats(state, now)
+  if (idle.length > 0) {
+    const s = clone(state)
+    for (const seat of idle) cashOut(s, seat)
+    return { state: s, secret }
+  }
+
   return null
+}
+
+/** Seats at a public table whose players have been idle too long (never mid-hand). */
+export function idleSeats(s: GameState, now: number): number[] {
+  if (!s.public) return []
+  const out: number[] = []
+  s.seats.forEach((p, i) => {
+    if (!p || p.idleSince === undefined || now < p.idleSince + PUBLIC_IDLE_MS) return
+    if (s.phase === 'playing' && p.inHand) return
+    out.push(i)
+  })
+  return out
 }
 
 /** All chips put in this hand, including bets on the current street. */
@@ -942,6 +978,11 @@ function endHand(s: GameState, sec: Secret, ctx: Ctx, showdown: boolean): Result
   s.currentBet = 0
   s.lastResult = { handNo: s.handNo, pots: results, showdown }
   s.nextHandAt = ctx.now + (showdown ? NEXT_HAND_DELAY_SHOWDOWN : NEXT_HAND_DELAY_FOLD)
+
+  // public cash tables: a busted player has a while to rebuy before the seat is freed
+  if (s.public && !s.tournament) {
+    for (const p of s.seats) if (p && p.stack === 0 && p.idleSince === undefined) p.idleSince = ctx.now
+  }
 
   // players who asked to leave go now that their chips are settled
   s.seats.forEach((p, i) => { if (p?.leaving) cashOut(s, i) })

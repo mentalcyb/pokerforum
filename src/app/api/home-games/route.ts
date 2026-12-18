@@ -26,7 +26,7 @@ export async function GET(req: NextRequest) {
       .order('updated_at', { ascending: false })
       .limit(20)
     if (error) throw error
-    const tables = (data ?? []).map(t => ({
+    const tables = (data ?? []).filter(t => !t.config?.public).map(t => ({
       code: t.code,
       name: t.name,
       isHost: t.host_id === viewer.id,

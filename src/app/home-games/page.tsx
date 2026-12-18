@@ -1,6 +1,6 @@
 'use client'
 import { useEffect, useState } from 'react'
-import { Coins, Spade, Trophy } from 'lucide-react'
+import { Coins, Globe, Spade, Trophy, Users } from 'lucide-react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useApp } from '@/contexts/AppContext'
@@ -16,6 +16,8 @@ type TableSummary = {
   phase: string
 }
 
+type PublicTable = { code: string; game: 'holdem' | 'omaha'; smallBlind: number; bigBlind: number; maxSeats: number; players: number; playing: boolean }
+
 const BLIND_OPTIONS = [
   [1, 2], [5, 10], [10, 20], [25, 50], [50, 100],
 ] as const
@@ -29,6 +31,7 @@ export default function HomeGamesLobby() {
   const router = useRouter()
   const [loggedIn, setLoggedIn] = useState<boolean | null>(null)
   const [tables, setTables] = useState<TableSummary[]>([])
+  const [publicTables, setPublicTables] = useState<PublicTable[] | null>(null)
   const [name, setName] = useState('')
   const [blinds, setBlinds] = useState(1) // index into BLIND_OPTIONS
   const [stackBB, setStackBB] = useState<number>(100)
@@ -39,6 +42,18 @@ export default function HomeGamesLobby() {
   const [levelMinutes, setLevelMinutes] = useState<number>(10)
   const [creating, setCreating] = useState(false)
   const [error, setError] = useState<string | null>(null)
+
+  // open tables: shown to everyone, refreshed so the player counts stay current
+  useEffect(() => {
+    let alive = true
+    const load = () => fetch('/api/home-games/public', { cache: 'no-store' })
+      .then(r => (r.ok ? r.json() : null))
+      .then(d => { if (alive && d?.tables) setPublicTables(d.tables) })
+      .catch(() => { /* offline: keep the last list */ })
+    load()
+    const id = setInterval(load, 15_000)
+    return () => { alive = false; clearInterval(id) }
+  }, [])
 
   useEffect(() => {
     createClient().auth.getSession().then(({ data }) => {
@@ -80,6 +95,41 @@ export default function HomeGamesLobby() {
       </div>
       <p className="text-sm text-gray-600 dark:text-gray-400 mb-1">{t.hgSubtitle}</p>
       <p className="text-xs text-amber-700 dark:text-amber-400 mb-6">{t.hgPlayChips}</p>
+
+      {publicTables && publicTables.length > 0 && (
+        <section className="mb-6" aria-labelledby="public-tables">
+          <div className="flex flex-col sm:flex-row sm:items-baseline sm:justify-between gap-x-3 gap-y-0.5 mb-2">
+            <h2 id="public-tables" className="font-semibold text-gray-900 dark:text-white flex items-center gap-2">
+              <Globe className="w-4 h-4 text-brand-600 dark:text-brand-400" strokeWidth={1.75} aria-hidden="true" />{t.hgPublicTitle}
+            </h2>
+            <span className="text-xs text-gray-500 dark:text-gray-400">{t.hgPublicHint}</span>
+          </div>
+          <div className="grid gap-3 sm:grid-cols-2">
+            {publicTables.map(pt => (
+              <Link key={pt.code} href={`/home-games/${pt.code}`}
+                className="group flex items-center gap-4 p-4 rounded-2xl border border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-900 hover:border-brand-400 transition-colors">
+                <div className="w-11 h-11 rounded-xl bg-brand-600 text-white flex items-center justify-center shrink-0 font-bold text-sm">
+                  {pt.game === 'omaha' ? 'PLO' : 'NL'}
+                </div>
+                <div className="flex-1 min-w-0">
+                  <div className="text-sm font-semibold text-gray-900 dark:text-white truncate">{t.hgPublicTableName(pt.game === 'omaha')}</div>
+                  <div className="text-xs text-gray-500 dark:text-gray-400 mt-0.5 flex items-center gap-1.5">
+                    <span>{pt.smallBlind}/{pt.bigBlind}</span>·
+                    <span className="inline-flex items-center gap-1"><Users className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" />{pt.players}/{pt.maxSeats}</span>
+                  </div>
+                  <div className={`text-xs mt-0.5 flex items-center gap-1.5 ${pt.playing ? 'text-emerald-600 dark:text-emerald-400 font-medium' : 'text-gray-500 dark:text-gray-400'}`}>
+                    <span className={`w-1.5 h-1.5 rounded-full ${pt.playing ? 'bg-emerald-500 animate-pulse' : 'bg-gray-400'}`} aria-hidden="true" />
+                    {pt.playing ? t.hgPublicPlaying : t.hgPublicWaitingShort}
+                  </div>
+                </div>
+                <span className="text-xs font-semibold text-brand-600 dark:text-brand-400 shrink-0 group-hover:translate-x-0.5 transition-transform">
+                  {pt.players < pt.maxSeats ? t.hgPublicJoin : t.hgPublicWatch} →
+                </span>
+              </Link>
+            ))}
+          </div>
+        </section>
+      )}
 
       {loggedIn === false && (
         <div className="bg-white dark:bg-gray-900 rounded-2xl border border-gray-200 dark:border-gray-800 p-6 text-center">
