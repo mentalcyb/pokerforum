@@ -4,7 +4,7 @@ import { useApp } from '@/contexts/AppContext'
 import { createClient } from '@/lib/supabase'
 import { homeGamesFetch } from '@/lib/poker/client'
 import type { HandRecord, LogEntry } from '@/lib/poker/engine'
-import { handCategory } from '@/lib/poker/evaluate'
+import { handCategoryFor, HOLE_CARDS } from '@/lib/poker/evaluate'
 import PlayingCard from '@/components/poker/PlayingCard'
 import PokerAvatar from '@/components/PokerAvatar'
 
@@ -206,13 +206,14 @@ export default function HandReplayer({ code, fourColor, describe, onClose }: {
                     const cards = hand.cards[p.seat] ?? []
                     const isFolded = frame.folded.includes(p.seat)
                     const wonNow = frame.won[p.seat]
-                    const handName = cards.length === 2 && frame.board.length >= 3 && !isFolded ? handCategory([...cards, ...frame.board]) : null
+                    const game = hand.game ?? 'holdem'
+                    const handName = cards.length === HOLE_CARDS[game] && frame.board.length >= 3 && !isFolded ? handCategoryFor(game, cards, frame.board) : null
                     return (
                       <div key={p.seat} className="absolute -translate-x-1/2 -translate-y-1/2 flex flex-col items-center" style={pos(p.seat, { x: 44, y: 41 })}>
-                        <div className="flex -space-x-3 mb-[-10px] z-0">
+                        <div className={`flex ${(hand.game ?? 'holdem') === 'omaha' ? '-space-x-5' : '-space-x-3'} mb-[-10px] z-0`}>
                           {cards.length > 0
                             ? cards.map(c => <PlayingCard key={c} card={c} size="sm" fourColor={fourColor} dim={isFolded} />)
-                            : !isFolded && [0, 1].map(k => <PlayingCard key={k} size="sm" />)}
+                            : !isFolded && Array.from({ length: HOLE_CARDS[hand.game ?? 'holdem'] }, (_, k) => <PlayingCard key={k} size="sm" />)}
                         </div>
                         <div className={`relative z-10 w-[5.25rem] sm:w-24 rounded-lg px-1.5 py-1 text-center border-2 ${
                           frame.actor === p.seat ? 'border-amber-400' : wonNow ? 'border-emerald-300' : 'border-gray-700'
